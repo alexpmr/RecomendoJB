@@ -166,15 +166,14 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="heroi${a.capa ? '' : ' sem'}">${a.capa ? `<img src="${esc(a.capa)}" alt="">` : ''}<div><h1>${esc(a.titulo)}</h1><p>${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join(' ')}</p></div></header>
+<header class="heroi${a.capa ? '' : ' sem'}">${a.capa ? `<img src="${esc(a.capa)}" alt="">` : ''}<div><h1>${esc(a.titulo)}</h1><p>${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join(' ')}</p><p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
-${com.length || EMAIL ? `<section class="caixa" id="comentarios"><h2>${com.length ? `Comentários (${conta(com)})` : 'Quer registrar algum comentário?'}</h2>
-${com.length ? `<ol class="coments">${com.map(comentario).join('')}</ol>` : ''}
-${EMAIL ? `<form class="comentar" data-anuncio="${esc(a.titulo)}" data-url="${SITE}${url}" data-para="${esc(EMAIL)}">
-<label>Nome <input name="nome" required autocomplete="name"></label><label>Comentário <textarea name="texto" rows="4" required></textarea></label>
-<button class="botao">Enviar por e-mail</button><small>Seu e-mail abre com o texto pronto. O comentário aparece aqui depois de aprovado.</small></form>` : ''}</section>` : ''}
+<section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
+<div class="resumo"><p>Este anunciante ainda não tem avaliações com estrelas.</p></div><ol class="coments"></ol>
+${com.length ? `<h3>Comentários (${conta(com)})</h3><ol class="coments">${com.map(comentario).join('')}</ol>` : ''}
+${avaliar()}</section>
 </article>
 <aside>
 <section class="caixa contato"><h2>Contato</h2>${zap.join('') || '<p>Veja os contatos nas informações do anúncio.</p>'}
@@ -190,6 +189,16 @@ ${zap[0] ? `<div class="fixo">${zap[0]}</div>` : ''}`;
     address: { '@type': 'PostalAddress', streetAddress: a.endereco, addressLocality: a.cidade, addressRegion: a.estado, postalCode: a.cep, addressCountry: 'BR' } };
   return layout({ titulo: a.titulo, descricao: corta(texto(a.corpo), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
 }
+
+const avaliar = () => `<form class="comentar" id="avaliar" novalidate>
+<h3>Já usou este serviço? Avalie</h3>
+<fieldset class="estrelas"><legend>Sua nota</legend>${['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'].map((t, i) => `<label title="${t}"><input type="radio" name="nota" value="${i + 1}" required aria-label="${i + 1} de 5: ${t}"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+<label>Seu nome <input name="nome" required maxlength="60" autocomplete="name"></label>
+<label>Comentário <small>(opcional)</small><textarea name="texto" rows="4" maxlength="1500" placeholder="Como foi o atendimento? O que você contratou?"></textarea></label>
+<label>WhatsApp ou e-mail <small>(opcional, só o Alex vê, para confirmar a avaliação)</small><input name="contato" maxlength="100"></label>
+<div class="armadilha" aria-hidden="true"><label>Não preencha <input name="site" tabindex="-1" autocomplete="off"></label></div>
+<button class="botao">Enviar avaliação</button><p class="estado" role="status"></p>
+<small>O nome, a nota e o comentário aparecem aqui depois que o Alex aprovar.</small><noscript><p class="aviso">Ative o JavaScript do navegador para avaliar.</p></noscript></form>`;
 
 // ---------- formulário "Como anunciar aqui" ----------
 const campo = (nome, rotulo, attrs = '', dica = '') => `<label>${rotulo}${/required/.test(attrs) ? '' : ' <small>(opcional)</small>'}${dica ? `<small class="dica">${dica}</small>` : ''}<input name="${nome}" ${attrs}></label>`;

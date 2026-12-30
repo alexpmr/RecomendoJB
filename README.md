@@ -5,7 +5,7 @@ Site de indicações do Jardim Botânico (Brasília). Páginas prontas em HTML, 
 - `content/anuncios/`: um arquivo por anúncio. O nome do arquivo vira o endereço (`doce-capital.html` abre em `/ad/doce-capital/`).
 - `content/categorias.json`: categorias e subcategorias.
 - `content/paginas/`: páginas avulsas, como "Como anunciar aqui".
-- `content/site.json`: endereço, lema e e-mail de contato. Com o e-mail vazio, o formulário de comentário, o link de reportar problema e o aviso de novo pedido ficam desligados.
+- `content/site.json`: endereço, lema e e-mail de contato. Com o e-mail vazio, o link de reportar problema e o aviso de novo pedido ficam desligados.
 - `public/media/`: fotos, vídeos e PDFs.
 - `src/`: visual (`style.css`), busca e galeria (`site.js`) e ícones.
 
@@ -28,5 +28,11 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 1. **Senha do painel:** depois da primeira publicação, abra `/aprovar/` uma vez para criar a pasta privada. No gerenciador de arquivos da Hostinger, crie nela um arquivo `senha.txt` com a senha (10 caracteres ou mais) e recarregue `/aprovar/`. O arquivo é apagado e só fica o hash. Para trocar a senha, repita.
 2. **Decisão:** em `/aprovar/`, "Aprovar" gera uma frase com um link privado, válido por 7 dias, para colar na conversa com o Claude. "Recusar e apagar" elimina dados e arquivos.
 3. **Limpeza:** envios abandonados somem em 1 dia e aprovados em 90 dias.
+
+## Avaliações
+
+Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota.
+
+O endereço do anúncio (`/ad/nome/`) liga as avaliações a ele: se o arquivo mudar de nome, elas deixam de aparecer.
 
 Teste: `node build.mjs && node testes/envio.mjs` (precisa de PHP e `unzip`).

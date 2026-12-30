@@ -10,7 +10,7 @@ Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione 
 3. Rode `node build.mjs`. Se ele apontar erro, corrija antes de publicar.
 4. Abra um pull request para o `main`. O merge publica o site (ver "Publicação" no README). Nunca edite o branch `publicado` à mão.
 
-Não invente dados do anunciante: o que faltar fica de fora. Comentários recebidos por e-mail entram em `comentarios`.
+Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
 Não mude os endereços `/ad/.../` e `/cat/.../`: são os mesmos do site antigo e o Google já os conhece.
 
 ## Anúncio vindo do formulário

@@ -1,4 +1,4 @@
-// Busca, galeria, comentários por e-mail e copiar link
+// Busca, galeria, avaliações e copiar link
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -40,11 +40,70 @@ if (fotos.length && window.HTMLDialogElement) {
   d.onkeydown = e => { if (e.key === 'ArrowLeft') ver(i - 1); if (e.key === 'ArrowRight') ver(i + 1); };
 }
 
-$('.comentar')?.addEventListener('submit', e => {
-  e.preventDefault();
-  const f = e.target, c = encodeURIComponent;
-  location.href = `mailto:${f.dataset.para}?subject=${c('Comentário: ' + f.dataset.anuncio)}&body=${c(`Anúncio: ${f.dataset.url}\nNome: ${f.elements.nome.value}\n\n${f.elements.texto.value}`)}`;
-});
+// Avaliações: nota média nos cartões e no anúncio, lista das aprovadas e envio
+const cria = (tag, classe, texto = '') => Object.assign(document.createElement(tag), { className: classe, textContent: texto });
+const virgula = n => n.toFixed(1).replace('.', ',');
+const quantas = n => n === 1 ? '1 avaliação' : `${n} avaliações`;
+const estrelas = n => { const s = cria('span', 'nota', '★★★★★'); s.style.setProperty('--n', `${n * 20}%`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${String(n).replace('.', ',')} de 5 estrelas`); return s; };
+const posta = async (url, dados) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(dados)) f.append(k, v);
+  const r = await fetch(url, { method: 'POST', body: f });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar agora. Tente de novo em alguns minutos.');
+  return j;
+};
+const cartoes = $$('.card');
+if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m => cartoes.forEach(c => {
+  const [media, n] = m[c.dataset.slug] || [];
+  if (!n) return;
+  const p = cria('p', 'media');
+  p.append(estrelas(media), ` ${virgula(media)} (${n})`);
+  $('h3', c).after(p);
+})).catch(() => {});
+
+const avs = $('#avaliacoes');
+if (avs) {
+  fetch(`/avaliar/?ad=${avs.dataset.ad}`).then(r => r.ok ? r.json() : []).then(l => {
+    if (!l.length) return;
+    const media = l.reduce((s, a) => s + a.nota, 0) / l.length, r = $('.resumo', avs), total = cria('div', 'total'), barras = cria('div', 'barras');
+    total.append(cria('strong', '', virgula(media)), estrelas(+media.toFixed(1)), cria('span', '', quantas(l.length)));
+    for (let n = 5; n; n--) {
+      const q = l.filter(a => a.nota === n).length, b = cria('meter', '');
+      b.max = l.length; b.value = q; b.setAttribute('aria-label', `${n} estrelas: ${q}`);
+      barras.append(cria('span', '', n), b, cria('span', '', q));
+    }
+    r.replaceChildren(total, barras);
+    $('.coments', avs).append(...l.map(a => {
+      const li = cria('li', ''), quem = cria('p', 'quem'), t = cria('time', '', a.data.split('-').reverse().join('/'));
+      t.dateTime = a.data; quem.append(cria('strong', '', a.nome), ' ', t);
+      li.append(quem, estrelas(a.nota), cria('p', 'escrito', a.texto));
+      return li;
+    }));
+    const h = $('.heroi .media a');
+    h.href = '#avaliacoes'; h.replaceChildren(estrelas(+media.toFixed(1)), ` ${virgula(media)} · ${quantas(l.length)}`);
+  }).catch(() => {});
+
+  const f = $('#avaliar'), estado = $('.estado', f), b = $('.botao', f);
+  f.addEventListener('input', () => { estado.textContent = ''; });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (b.disabled) return;
+    estado.classList.add('erro'); estado.textContent = '';
+    if (!f.elements.nota.value) { estado.textContent = 'Escolha de 1 a 5 estrelas.'; f.elements.nota[0].focus(); return; }
+    if (!f.reportValidity()) return;
+    b.disabled = true;
+    try {
+      await posta('/avaliar/', { ...Object.fromEntries(new FormData(f)), ad: avs.dataset.ad });
+      const ok = cria('div', 'aviso'); ok.tabIndex = -1; ok.setAttribute('role', 'status');
+      ok.append(cria('h3', '', 'Avaliação recebida'), cria('p', '', 'Obrigado! Ela aparece aqui depois que o Alex aprovar.'));
+      f.replaceWith(ok); ok.focus();
+    } catch (x) {
+      estado.textContent = x instanceof TypeError ? 'Sem conexão. Confira a internet e tente de novo.' : x.message;
+      b.disabled = false;
+    }
+  });
+}
 $$('[data-copiar]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Link copiado'; } catch { b.textContent = b.dataset.copiar; }
 });
@@ -56,14 +115,7 @@ if (pedido) {
   let enviando = false, aberto = null; // aberto: envio já criado, para continuar de onde parou
   addEventListener('beforeunload', e => { if (enviando) e.preventDefault(); });
   pedido.addEventListener('input', () => { if (!enviando) aberto = null; });
-  const manda = async dados => {
-    const f = new FormData();
-    for (const [k, v] of Object.entries(dados)) f.append(k, v);
-    const r = await fetch('/envio/', { method: 'POST', body: f });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar agora. Tente de novo em alguns minutos.');
-    return j;
-  };
+  const manda = dados => posta('/envio/', dados);
   pedido.addEventListener('submit', async e => {
     e.preventDefault();
     if (enviando || !pedido.reportValidity()) return;

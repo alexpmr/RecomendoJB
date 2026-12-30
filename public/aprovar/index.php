@@ -1,5 +1,5 @@
 <?php
-// Painel do Alex: ver, aprovar ou recusar os pedidos de anúncio.
+// Painel do Alex: ver, aprovar ou recusar pedidos de anúncio e avaliações.
 declare(strict_types=1);
 require __DIR__ . '/../envio/lib.php';
 header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
@@ -14,7 +14,7 @@ function volta(string $para = '/aprovar/'): never { header("Location: $para", tr
 function pagina(string $corpo, int $http = 200): never {
   http_response_code($http);
   header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pedidos de anúncio | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
+  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Área administrativa | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
   exit;
 }
 function entrega(string $arq, string $tipo, ?string $baixar = null): never {
@@ -84,7 +84,7 @@ try {
         volta();
       } else $aviso = 'Senha incorreta.';
     }
-    pagina('<form method="post" class="caixa estreita comentar"><h1>Pedidos de anúncio</h1>' . ($aviso ? '<p class="aviso" role="alert">' . h($aviso) . '</p>' : '') . '<label>Senha <input type="password" name="senha" required autofocus autocomplete="current-password"></label><button class="botao">Entrar</button></form>', $aviso ? 403 : 200);
+    pagina('<form method="post" class="caixa estreita comentar"><h1>Área administrativa</h1>' . ($aviso ? '<p class="aviso" role="alert">' . h($aviso) . '</p>' : '') . '<label>Senha <input type="password" name="senha" required autofocus autocomplete="current-password"></label><button class="botao">Entrar</button></form>', $aviso ? 403 : 200);
   }
   $_SESSION['visto'] = time();
   $csrf = $_SESSION['csrf'];
@@ -113,13 +113,18 @@ try {
       case 'apagar':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
         travado('envio', fn() => apagar($id)); volta();
+      case 'publicar-avaliacao': decidirAvaliacao($id, true); volta('/aprovar/#avaliacoes');
+      case 'apagar-avaliacao':
+        if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
+        decidirAvaliacao($id, false); volta('/aprovar/#avaliacoes');
     }
     throw new Recusado('Pedido inválido.');
   }
 
   faxina();
   $botao = fn($acao, $id, $txt, $cls = '', $extra = '') => "<form method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"$csrf\"><input type=\"hidden\" name=\"id\" value=\"" . h($id) . "\">$extra<button class=\"botao $cls\" name=\"acao\" value=\"$acao\">$txt</button></form>";
-  $cartao = function (string $id, array $e) use ($botao): string {
+  $certeza = '<label class="marca"><input type="checkbox" name="certeza" value="sim" required> Tenho certeza</label>';
+  $cartao = function (string $id, array $e) use ($botao, $certeza): string {
     $o = '<article class="caixa" id="p-' . h($id) . '"><h2>' . h($e['campos']['titulo']) . '</h2><p class="publicado">Enviado em ' . date('d/m/Y \à\s H:i', $e['criado']) . '</p><dl>';
     foreach (CAMPOS as $n => [$rotulo]) if ($n !== 'titulo' && isset($e['campos'][$n])) $o .= '<div><dt>' . h($rotulo) . '</dt><dd>' . nl2br(h($e['campos'][$n])) . '</dd></div>';
     $o .= '</dl><div class="midias">';
@@ -132,14 +137,28 @@ try {
       $o .= '<div class="aviso"><p><strong>Aprovado.</strong> Copie a frase abaixo e cole na conversa com o Claude. O link vale 7 dias.</p><textarea readonly rows="3">Publique este anúncio aprovado: ' . h($_SESSION['link'][1]) . '</textarea></div>';
       unset($_SESSION['link']);
     }
-    $certeza = '<label class="marca"><input type="checkbox" name="certeza" value="sim" required> Tenho certeza</label>';
     return $o . '<div class="acoes">' . ($e['situacao'] === 'pendente' ? $botao('aprovar', $id, 'Aprovar', 'zap') . $botao('apagar', $id, 'Recusar e apagar', 'claro', $certeza) : $botao('aprovar', $id, 'Gerar novo link', 'claro') . $botao('apagar', $id, 'Já publicado, apagar daqui', 'claro', $certeza)) . '</div></article>';
   };
-  $l = todos(); $o = '<div class="acoes cab"><h1>Pedidos de anúncio</h1>' . $botao('sair', '', 'Sair', 'claro') . '</div>';
-  foreach (['pendente' => 'Esperando sua decisão', 'aprovado' => 'Aprovados'] as $s => $t) {
-    $x = array_filter($l, fn($e) => $e['situacao'] === $s);
-    $o .= "<section><h2 class=\"grupo\">$t (" . count($x) . ')</h2>' . ($x ? implode('', array_map($cartao, array_keys($x), $x)) : '<p>Nenhum pedido aqui.</p>') . '</section>';
-  }
+  $avs = avaliacoes();
+  $avaliacao = function (string $id, array $a) use ($botao, $certeza, $avs): string {
+    $iguais = count(array_filter($avs, fn($x) => $x['ad'] === $a['ad'] && $x['conexao'] === $a['conexao'])) - 1;
+    $pendente = $a['situacao'] === 'pendente';
+    return '<article class="caixa"><h3><a href="/ad/' . h($a['ad']) . '/" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
+      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '')
+      . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
+      . '<div class="acoes">' . ($pendente ? $botao('publicar-avaliacao', $id, 'Publicar', 'zap') : '') . $botao('apagar-avaliacao', $id, $pendente ? 'Recusar e apagar' : 'Tirar do site', 'claro', $certeza) . '</div></article>';
+  };
+  $secao = fn($ancora, $t, $x, $f) => "<h2 id=\"$ancora\" class=\"grupo\">$t (" . count($x) . ')</h2>' . ($x ? implode('', array_map($f, array_keys($x), $x)) : '<p>Nada aqui.</p>');
+  $l = todos(); $o = '<div class="acoes cab"><h1>Área administrativa</h1>' . $botao('sair', '', 'Sair', 'claro') . '</div>';
+  $so = fn($x, $s) => array_filter($x, fn($e) => $e['situacao'] === $s);
+  $partes = [ // âncora => [título, itens, como mostrar]
+    'pedidos' => ['Anúncios esperando sua decisão', $so($l, 'pendente'), $cartao],
+    'avaliacoes' => ['Avaliações esperando sua decisão', $so($avs, 'pendente'), $avaliacao],
+    'aprovados' => ['Anúncios aprovados', $so($l, 'aprovado'), $cartao],
+    'publicadas' => ['Avaliações publicadas', $so($avs, 'aprovada'), $avaliacao],
+  ];
+  $o .= '<nav class="fichas" aria-label="Seções">' . implode('', array_map(fn($a, $p) => "<a href=\"#$a\">$p[0] <b>" . count($p[1]) . '</b></a>', array_keys($partes), $partes)) . '</nav>';
+  foreach ($partes as $a => $p) $o .= $secao($a, ...$p);
   pagina($o);
 } catch (Recusado $x) {
   pagina('<section class="caixa estreita"><h1>Não deu certo</h1><p>' . h($x->getMessage()) . '</p><p><a href="/aprovar/">Voltar ao painel</a></p></section>', $x->getCode() ?: 422);
