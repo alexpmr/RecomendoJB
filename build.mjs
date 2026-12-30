@@ -193,6 +193,9 @@ function corpoAnuncio(h, titulo) {
 const avatar = n => `<span class="avatar c${[...n].reduce((s, l) => s + l.codePointAt(0), 0) % 6}" aria-hidden="true">${esc([...n.trim()][0].toUpperCase())}</span>`;
 const comentario = c => `<li><p class="quem">${avatar(c.autor)}<strong>${esc(c.autor)}</strong><time datetime="${c.data}">${dataBR(c.data)}</time>${c.positivo ? '<span class="selo">Comentário positivo</span>' : ''}</p><p>${esc(c.texto).replace(/\n/g, '<br>')}</p>${c.respostas ? `<ol>${c.respostas.map(comentario).join('')}</ol>` : ''}</li>`;
 
+// "hambúrguer artesanal" vira HambúrguerArtesanal
+const hashtag = t => t.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1)).join('');
+
 function paginaAnuncio(a) {
   const url = urlAd(a), tels = telefones(a.whatsapp), c0 = a.categorias[0], pai = c0.split('/')[0];
   const ender = [a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(', ');
@@ -213,7 +216,8 @@ function paginaAnuncio(a) {
 <div class="duas"><article>
 <header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${selo(a) ? `<p class="selo"><a href="#avaliacoes">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
-<p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
+<p class="publicado">Publicado em ${dataBR(a.data)}</p>${a.tags ? `
+<ul class="hashtags" aria-label="Buscar anúncios parecidos">${a.tags.map(t => `<li><a href="/ad/?s=${enc(t)}">#${esc(hashtag(t))}</a></li>`).join('')}</ul>` : ''}</section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
 <section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
 <div class="resumo" hidden></div>
@@ -318,7 +322,7 @@ const redir = { '/anuncios-mais-recentes/': '/ad/', '/categories/': '/#categoria
 for (const [de, para] of Object.entries(redir)) grava(de, `<!doctype html><meta charset="utf-8"><title>RecomendoJB</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${para}"><a href="${para}">Continuar</a>`, false);
 grava('/404.html', layout({ titulo: 'Página não encontrada', url: '/404.html', noindex: true, corpo: `<article class="caixa texto estreita"><h1>Página não encontrada</h1><p>O anúncio pode ter saído do ar. Use a busca acima ou <a href="/ad/">veja todos os anúncios</a>.</p></article>` }), false);
 grava('/busca.json', JSON.stringify(ads.map(a => ({ s: a.slug, c: a.categorias,
-  t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c].busca || '', catPor[c.split('/')[0]].nome]), ...(a.tags || []), texto(a.corpo)].join(' ')),
+  t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c].busca || '', catPor[c.split('/')[0]].nome]), ...(a.tags || []).flatMap(t => [t, hashtag(t)]), texto(a.corpo)].join(' ')),
   l: norm([a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(' ')) }))), false);
 grava('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}</urlset>\n`, false);
 grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nDisallow: /stats/\nSitemap: ${SITE}/sitemap.xml\n`, false);
