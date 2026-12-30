@@ -214,7 +214,7 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${selo(a) ? `<p class="selo"><a href="#avaliacoes">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
+<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${selo(a) ? `<p class="selo"><a href="#avaliacoes">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p><p class="vistos">&nbsp;</p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}</p>${a.tags ? `
 <ul class="hashtags" aria-label="Buscar anúncios parecidos">${a.tags.map(t => `<li><a href="/ad/?s=${enc(t)}">#${esc(hashtag(t))}</a></li>`).join('')}</ul>` : ''}</section>

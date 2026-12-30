@@ -82,6 +82,7 @@ input,select,textarea{width:100%;min-width:0;font:inherit;color:inherit;backgrou
 .quem-e .fichas{margin-bottom:1rem}.quem-e .fichas a{background:#fff0e5;color:var(--laranja-esc);font-weight:600;font-size:.88rem;box-shadow:none}
 .quem-e .local{margin:0 0 .75rem;color:var(--suave)}
 .quem-e .media{margin:0;font-weight:600}
+.quem-e .vistos{margin:.6rem 0 0;color:var(--suave);font-size:.95rem}
 .texto{overflow-wrap:anywhere}.texto>:first-child{margin-top:0}
 .texto h2{margin-top:1.4em}.texto h3,.texto h4{margin-top:1.3em}
 .texto hr{border:0;border-top:1px solid var(--linha);margin:1.5rem 0}
