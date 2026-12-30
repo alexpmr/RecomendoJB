@@ -167,6 +167,8 @@ function soDoSite(): void {
   if (!mesmaOrigem()) throw new Recusado('Envie pelo formulário do site.', 403);
   if (!$_POST) throw new Recusado('Arquivo grande demais.', 413); // o PHP descarta tudo quando passa do limite
 }
+/** Endereço atual do anúncio no site, ou null se ele não existe (a lista vem do build). */
+function enderecoAnuncio(string $slug): ?string { return (require __DIR__ . '/config.php')['anuncios'][$slug] ?? null; }
 function avisar(string $assunto, string $texto): void {
   $email = (require __DIR__ . '/config.php')['email'];
   $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
