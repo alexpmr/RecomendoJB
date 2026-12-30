@@ -62,11 +62,6 @@ if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m =>
   $('h3', c).after(p);
 })).catch(() => {});
 
-const haQuanto = d => { // "há 3 semanas", como no Google
-  const dias = Math.max(0, Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${d}T12:00`)) / 864e5)), f = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
-  return dias < 7 ? f.format(-dias, 'day') : dias < 30 ? f.format(-Math.floor(dias / 7), 'week') : dias < 365 ? f.format(-Math.floor(dias / 30), 'month') : f.format(-Math.floor(dias / 365), 'year');
-};
-
 const avs = $('#avaliacoes');
 if (avs) {
   fetch(`/avaliar/?ad=${avs.dataset.ad}`).then(r => r.ok ? r.json() : []).then(l => {
@@ -78,11 +73,11 @@ if (avs) {
       b.style.setProperty('--n', `${100 * q / l.length}%`); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${n} estrelas: ${q}`);
       barras.append(cria('span', '', n), b, cria('span', '', q));
     }
-    r.replaceChildren(barras, total);
-    $('#lista-avaliacoes').append(...l.map(a => {
-      const li = cria('li', ''), quem = cria('p', 'quem'), p = cria('p', 'dada'), t = cria('time', '', haQuanto(a.data));
+    r.replaceChildren(barras, total); r.hidden = false;
+    $('#lista-avaliacoes').prepend(...l.map(a => {
+      const li = cria('li', ''), quem = cria('p', 'quem'), p = cria('p', 'dada'), t = cria('time', '', a.data.split('-').reverse().join('/'));
       const av = cria('span', `avatar c${[...a.nome].reduce((s, l) => s + l.codePointAt(0), 0) % 6}`, [...a.nome][0].toUpperCase());
-      av.setAttribute('aria-hidden', 'true'); t.dateTime = a.data; t.title = a.data.split('-').reverse().join('/');
+      av.setAttribute('aria-hidden', 'true'); t.dateTime = a.data;
       quem.append(av, cria('strong', '', a.nome)); p.append(estrelas(a.nota), t);
       li.append(quem, p, cria('p', 'escrito', a.texto));
       return li;
