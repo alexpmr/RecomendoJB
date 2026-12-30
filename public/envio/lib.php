@@ -1,5 +1,5 @@
 <?php
-// Funções usadas pelo formulário (/envio/), pelas avaliações (/avaliar/) e pelo painel (/aprovar/).
+// Funções usadas pelo formulário (/envio/), pelas avaliações (/avaliar/), pelas respostas (/responder/) e pelo painel (/aprovar/).
 // Os envios ficam FORA da pasta pública: a Hostinger apaga dela o que não está no repositório.
 declare(strict_types=1);
 date_default_timezone_set('America/Sao_Paulo');
@@ -141,15 +141,65 @@ function publicas(): array {
   $f = pastaAvaliacoes() . '/publicas.json';
   return is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: []) : [];
 }
-/** Aprova ou apaga ($aprova = false) e refaz a lista pública. */
-function decidirAvaliacao(string $id, bool $aprova): void {
-  travado('avaliacoes', function () use ($id, $aprova) {
+/** Refaz a lista do que o site mostra. Chame com 'avaliacoes' travado. */
+function refazPublicas(): void {
+  $p = [];
+  foreach (avaliacoes() as $x) if ($x['situacao'] === 'aprovada') $p[$x['ad']][] = ['nome' => $x['nome'], 'nota' => $x['nota'], 'texto' => $x['texto'], 'data' => date('Y-m-d', $x['criado'])]
+    + (($x['resposta']['situacao'] ?? '') === 'aprovada' ? ['resposta' => ['texto' => $x['resposta']['texto'], 'data' => date('Y-m-d', $x['resposta']['criado'])]] : []);
+  gravar(pastaAvaliacoes() . '/publicas.json', $p);
+}
+/** Aprova ou apaga ($aprova = false) e refaz a lista pública. Devolve true só na primeira aprovação. */
+function decidirAvaliacao(string $id, bool $aprova): bool {
+  return travado('avaliacoes', function () use ($id, $aprova) {
     $a = lerAvaliacao($id);
     if ($aprova) { unset($a['contato']); salvarAvaliacao($id, ['situacao' => 'aprovada'] + $a); } // o contato só servia para conferir
     elseif (!unlink(arqAvaliacao($id))) throw new RuntimeException('falha ao apagar avaliação');
-    $p = [];
-    foreach (avaliacoes() as $x) if ($x['situacao'] === 'aprovada') $p[$x['ad']][] = ['nome' => $x['nome'], 'nota' => $x['nota'], 'texto' => $x['texto'], 'data' => date('Y-m-d', $x['criado'])];
-    gravar(pastaAvaliacoes() . '/publicas.json', $p);
+    refazPublicas();
+    return $aprova && $a['situacao'] === 'pendente';
+  });
+}
+
+// ---------- resposta do anunciante: fica dentro da própria avaliação e também espera o Alex ----------
+/** Código do link de resposta de uma avaliação: só quem recebeu o link consegue responder. */
+function codigoResposta(string $id): string {
+  $segredo = travado('respostas', function () {
+    $f = base() . '/respostas.chave';
+    if (!is_file($f)) { $m = umask(0077); $ok = file_put_contents("$f.tmp", bin2hex(random_bytes(32))) !== false && rename("$f.tmp", $f); umask($m); if (!$ok) throw new RuntimeException('falha ao criar a chave das respostas'); }
+    return trim((string) file_get_contents($f));
+  });
+  if (strlen($segredo) < 64) throw new RuntimeException('respostas.chave inválida');
+  return substr(hash_hmac('sha256', $id, $segredo), 0, 32);
+}
+function linkResposta(string $id): string { return 'https://' . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . "/responder/?r=$id." . codigoResposta($id); }
+/** Título, e-mail e celular do anunciante, ou null se o anúncio saiu do ar (a lista vem do build). */
+function anunciante(string $slug): ?array { return (require __DIR__ . '/config.php')['contatos'][$slug] ?? null; }
+/** Texto que leva o link ao anunciante, por e-mail ou WhatsApp. */
+function convite(string $id, array $a, string $titulo): string {
+  return "Olá! $titulo recebeu uma avaliação no RecomendoJB.\n\n{$a['nome']} deu nota {$a['nota']} de 5" . ($a['texto'] !== '' ? " e escreveu:\n\"{$a['texto']}\"" : '.')
+    . "\n\nPara agradecer ou responder, abra este link:\n" . linkResposta($id) . "\n\nA resposta aparece no seu anúncio, junto da avaliação, depois que o Alex, do RecomendoJB, conferir. O link é só seu: não repasse.";
+}
+/** Manda o link de resposta para o e-mail do anúncio e anota o resultado. Devolve true se o e-mail saiu. */
+function convidar(string $id): bool {
+  $a = lerAvaliacao($id); $c = anunciante($a['ad']);
+  if ($a['situacao'] !== 'aprovada' || !$c || !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) return false;
+  try {
+    $caixa = caixaAviso() ?? throw new RuntimeException('falta cadastrar a caixa de e-mail que envia');
+    $dono = (require __DIR__ . '/config.php')['email'];
+    enviarEmail($c['email'], 'você recebeu uma avaliação', convite($id, $a, $c['titulo']) . "\n\nSe não quiser receber estes avisos, responda este e-mail.\n", $caixa, $dono);
+    $r = ['em' => time(), 'para' => $c['email']];
+  } catch (Throwable $x) { error_log('RecomendoJB convite: ' . $x->getMessage()); $r = ['erro' => $x->getMessage()]; }
+  travado('avaliacoes', function () use ($id, $r) { salvarAvaliacao($id, ['convite' => $r] + lerAvaliacao($id)); });
+  return !isset($r['erro']);
+}
+/** Muda a resposta guardada na avaliação: $f recebe a atual (ou null) e devolve a nova (ou null, para apagar). */
+function mudarResposta(string $id, callable $f): void {
+  travado('avaliacoes', function () use ($id, $f) {
+    $a = lerAvaliacao($id);
+    if ($a['situacao'] !== 'aprovada') throw new Recusado('Avaliação não encontrada.', 404);
+    $r = $f($a['resposta'] ?? null);
+    unset($a['resposta']);
+    salvarAvaliacao($id, $a + ($r ? ['resposta' => $r] : []));
+    refazPublicas();
   });
 }
 
@@ -192,19 +242,23 @@ function caixaAviso(): ?array {
   $l = array_map('trim', file($f));
   return filter_var($l[0] ?? '', FILTER_VALIDATE_EMAIL) && ($l[1] ?? '') !== '' ? [$l[0], $l[1]] : throw new RuntimeException('email.txt precisa ter o endereço na 1ª linha e a senha na 2ª');
 }
+/** Manda um e-mail de texto pela caixa cadastrada ou, sem ela, pela hospedagem. Lança exceção se não sair. */
+function enviarEmail(string $para, string $assunto, string $texto, ?array $caixa, string $respostaPara = ''): void {
+  $assunto = '=?UTF-8?B?' . base64_encode("RecomendoJB: $assunto") . '?=';
+  $corpo = chunk_split(base64_encode($texto));
+  $host = preg_replace('/^www\.|[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
+  $h = ['From' => 'RecomendoJB <' . ($caixa[0] ?? "nao-responda@$host") . '>', 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'] + ($respostaPara !== '' ? ['Reply-To' => $respostaPara] : []);
+  if (!$caixa) { if (!@mail($para, $assunto, $corpo, $h)) throw new RuntimeException('a hospedagem recusou o envio'); return; }
+  $h += ['To' => $para, 'Subject' => $assunto, 'Date' => date(DATE_RFC2822), 'Message-ID' => '<' . bin2hex(random_bytes(12)) . strrchr($caixa[0], '@') . '>'];
+  smtp($caixa[0], $caixa[1], $para, implode('', array_map(fn($k, $v) => "$k: $v\r\n", array_keys($h), $h)) . "\r\n" . trim($corpo));
+}
 /** Avisa o Alex por e-mail. Falha no aviso nunca atrapalha quem enviou: devolve o erro, ou null se deu certo. */
 function avisar(string $assunto, string $texto, ?array $caixa = null): ?string {
   try {
     $para = (require __DIR__ . '/config.php')['email'];
     if ($para === '') return 'nenhum e-mail configurado no site';
     $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
-    $assunto = '=?UTF-8?B?' . base64_encode("RecomendoJB: $assunto") . '?=';
-    $corpo = chunk_split(base64_encode("$texto\n\nVeja e decida em https://$host/aprovar/\n"));
-    $caixa ??= caixaAviso();
-    $h = ['From' => 'RecomendoJB <' . ($caixa[0] ?? 'nao-responda@' . preg_replace('/^www\./', '', $host)) . '>', 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
-    if (!$caixa) return @mail($para, $assunto, $corpo, $h) ? null : 'a hospedagem recusou o envio';
-    $h += ['To' => $para, 'Subject' => $assunto, 'Date' => date(DATE_RFC2822), 'Message-ID' => '<' . bin2hex(random_bytes(12)) . strrchr($caixa[0], '@') . '>'];
-    smtp($caixa[0], $caixa[1], $para, implode('', array_map(fn($k, $v) => "$k: $v\r\n", array_keys($h), $h)) . "\r\n" . trim($corpo));
+    enviarEmail($para, $assunto, "$texto\n\nVeja e decida em https://$host/aprovar/\n", $caixa ?? caixaAviso());
     return null;
   } catch (Throwable $x) { error_log('RecomendoJB aviso: ' . $x->getMessage()); return $x->getMessage(); }
 }

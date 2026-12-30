@@ -37,6 +37,8 @@ O quadro de avaliação conta só as notas dadas pelos visitantes. Sem nenhuma, 
 
 Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota. Depois de publicada, ela não sai pelo painel (pedido do Alex, para evitar clique por engano): se for preciso tirar uma, apague o arquivo dela no gerenciador de arquivos da Hostinger; a lista pública se refaz na próxima aprovação.
 
+**Resposta do anunciante:** quando o Alex publica uma avaliação, o site manda ao e-mail do anúncio (campo `email`) um link próprio para agradecer ou responder (`public/responder/`, PHP). Sem e-mail no anúncio, ou se o envio falhar, `/aprovar/` mostra o botão "Mandar link pelo WhatsApp", com a mensagem pronta. A resposta só aparece no anúncio depois de publicada em `/aprovar/`, e até lá o anunciante pode mudar o texto. Depois de publicada, ela não sai pelo painel, para evitar clique por engano. O e-mail depende da caixa cadastrada em "Avisos por e-mail". Os links nascem do arquivo `respostas.chave`, na pasta privada: se ele for apagado, os links já enviados deixam de funcionar.
+
 O nome do arquivo do anúncio liga as avaliações a ele: mudar a categoria não atrapalha, mas se o arquivo mudar de nome, elas deixam de aparecer.
 
 ## Estatísticas (/stats/)

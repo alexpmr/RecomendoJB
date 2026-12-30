@@ -80,6 +80,11 @@ if (avs) {
       av.setAttribute('aria-hidden', 'true'); t.dateTime = a.data;
       quem.append(av, cria('strong', '', a.nome)); p.append(estrelas(a.nota), t);
       li.append(quem, p, cria('p', 'escrito', a.texto));
+      if (a.resposta) {
+        const d = cria('div', 'resposta'), q = cria('p', 'quem'), dt = cria('time', '', a.resposta.data.split('-').reverse().join('/'));
+        dt.dateTime = a.resposta.data;
+        q.append(cria('strong', '', 'Resposta do anunciante'), dt); d.append(q, cria('p', 'escrito', a.resposta.texto)); li.append(d);
+      }
       return li;
     }));
     const h = $('.perfil .media a');

@@ -3,7 +3,7 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 # arquivos internos do formulário e das avaliações
-RewriteRule (^|/)(\.user\.ini|lib\.php|config\.php)$ - [F,L]
+RewriteRule (^|/)(\.user\.ini|lib\.php|pagina\.php|config\.php)$ - [F,L]
 # Endereços do WordPress antigo
 RewriteRule ^wp-content/uploads/(.+?)(-\d+x\d+)?\.(jpe?g|png|webp)$ /media/$1.webp [R=301,L,NC]
 RewriteRule ^wp-content/uploads/(.+\.(mp4|pdf))$ /media/$1 [R=301,L,NC]

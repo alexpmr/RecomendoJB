@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'rjb-')), raiz = T + '/public_html', priv = T + '/recomendojb-envios';
 fs.mkdirSync(raiz);
-for (const d of ['envio', 'aprovar', 'avaliar']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
+for (const d of ['envio', 'aprovar', 'avaliar', 'responder']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
 const H = 'http://127.0.0.1:8377';
 const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore', env: { ...process.env, RJB_SMTP: 'tcp://127.0.0.1:8378' } });
 const fd = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) Array.isArray(v) ? f.append(k, new Blob([v[0]]), v[1]) : f.append(k, v); return f; };
@@ -47,7 +47,7 @@ try {
   assert.equal((await envia({ acao: 'concluir', id, chave }))[0], 200);
   assert.equal((await arq('midia', png, 'tarde.png'))[0], 404, 'fechado depois de concluir');
   assert.deepEqual(fs.readdirSync(`${priv}/envios/${id}`).filter(f => !/^(dados\.json|(logo|foto)-\d+\.png)$/.test(f)), []);
-  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'avaliar', 'envio'], 'nada gravado na área pública');
+  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'avaliar', 'envio', 'responder'], 'nada gravado na área pública');
 
   // painel
   assert.match((await painel())[1].toString(), /Falta criar a senha/);
@@ -149,6 +149,52 @@ try {
   html = (await painel())[1].toString();
   assert.match(html, /O teste não saiu: .*senha da caixa/); assert.doesNotMatch(html, /segredo/);
   assert.equal((await avalia({ ad: outro, nota: '2' }))[0], 200, 'aviso com erro não impede a avaliação');
+
+  // resposta do anunciante: link por e-mail na aprovação, ou por WhatsApp quando não há e-mail
+  recusa = false;
+  const comEmail = fs.readdirSync('content/anuncios').map(f => [f.slice(0, -5), JSON.parse(fs.readFileSync('content/anuncios/' + f, 'utf8').split(/^---$/m)[1])]).find(([, a]) => a.email && !a.inativo);
+  const doAd = ad => guardadas().filter(a => a.ad === ad), ultima = () => Buffer.from(caixa.slice(caixa.lastIndexOf('') + 1, caixa.lastIndexOf('.')).join(''), 'base64').toString();
+  assert.equal((await avalia({ ad: comEmail[0], nota: '3', texto: 'Bom & rápido' }))[0], 200);
+  const av = doAd(comEmail[0])[0], enviados = () => caixa.filter(l => l === `RCPT TO:<${comEmail[1].email}>`).length;
+  assert.equal(enviados(), 0, 'nada vai ao anunciante antes da aprovação');
+  assert.equal((await decide('publicar-avaliacao', av.id))[2].get('location'), '/aprovar/#avaliacoes');
+  assert.equal(enviados(), 1);
+  const elo = ultima().match(/https:\/\/\S+\/responder\/\?r=\S+/)[0], alvo = elo.slice(elo.indexOf('/responder/'));
+  assert.match(ultima(), /Bom & rápido/); assert.doesNotMatch(ultima(), /90000-0000/, 'o contato do cliente não vai');
+  await decide('publicar-avaliacao', av.id); assert.equal(enviados(), 1, 'aprovar de novo não repete o e-mail');
+  const ve = async (u = alvo) => { const r = await fetch(H + u); return [r.status, await r.text()]; };
+  const responde = async (texto, u = alvo, origin = H) => { const r = await fetch(H + u, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ texto }), headers: { origin } }); return [r.status, await r.text()]; };
+  assert.match((await ve())[1], /Bom &amp; rápido/);
+  const daAv = async () => (await vePublicas('?ad=' + comEmail[0]))[0];
+  const trocado = alvo.slice(0, -1) + (alvo.endsWith('0') ? '1' : '0'), outraAv = alvo.replace(av.id, doAd(slug)[0].id);
+  for (const u of [trocado, outraAv, '/responder/', '/responder/?r[]=x']) { assert.equal((await ve(u))[0], 404, u); assert.equal((await responde('oi', u))[0], 404); }
+  assert.equal((await responde('oi', alvo, 'https://outro.com'))[0], 403);
+  assert.equal((await responde(' '))[0], 422); assert.equal((await responde('x'.repeat(1001)))[0], 422);
+  await responde('Recusada'); assert.equal((await decide('apagar-resposta', av.id))[0], 422, 'pede certeza');
+  assert.equal((await decide('apagar-resposta', av.id, { certeza: 'sim' }))[0], 303);
+  assert.ok(!doAd(comEmail[0])[0].resposta && (await daAv()).nota === 3, 'só a resposta sai, e o link continua valendo');
+  assert.equal((await responde('Obrigado <b>!'))[0], 303);
+  assert.match((await ve())[1], /Resposta recebida[\s\S]*Obrigado &lt;b&gt;!/);
+  assert.match(ultima(), /Obrigado <b>![\s\S]*\/aprovar\//, 'o Alex é avisado');
+  assert.ok(!(await daAv()).resposta, 'a resposta espera o Alex');
+  const versao = async () => (await painel())[1].toString().match(/name="versao" value="(\w+)"/)[1], velha = await versao();
+  assert.equal((await responde('Obrigado, volte sempre!'))[0], 303);
+  assert.equal((await decide('publicar-resposta', av.id, { versao: velha }))[0], 409, 'não publica texto que o Alex não leu');
+  assert.equal((await decide('publicar-resposta', av.id, { versao: await versao() }))[0], 303);
+  assert.equal((await daAv()).resposta.texto, 'Obrigado, volte sempre!');
+  await responde('Texto trocado depois'); assert.equal((await daAv()).resposta.texto, 'Obrigado, volte sempre!', 'publicada não muda pelo link');
+  assert.equal((await decide('apagar-resposta', av.id, { certeza: 'sim' }))[0], 422, 'publicada não sai pelo painel');
+  assert.ok((await daAv()).resposta); assert.doesNotMatch((await painel())[1].toString(), /apagar-resposta/);
+  assert.match((await painel())[1].toString(), /Resposta do anunciante/);
+  recusa = true; await decide('mandar-convite', doAd(slug)[0].id); await decide('mandar-convite', av.id);
+  const arqAv = `${priv}/avaliacoes/${av.id}.json`, { resposta: _, ...semResposta } = JSON.parse(fs.readFileSync(arqAv)); fs.writeFileSync(arqAv, JSON.stringify(semResposta));
+  assert.match((await painel())[1].toString(), /link para responder não saiu/);
+  const semEmail = doAd(outro)[0];
+  assert.equal((await decide('publicar-avaliacao', semEmail.id))[2].get('location'), `/aprovar/#a-${semEmail.id}`);
+  html = (await painel())[1].toString();
+  assert.match(html.slice(html.indexOf(`id="a-${semEmail.id}"`)), /não tem e-mail[\s\S]*?https:\/\/wa\.me\/55\d{11}\?text=\S*%2Fresponder%2F%3Fr%3D/);
+  fs.rmSync(arqAv);
+  assert.equal((await ve())[0], 404, 'avaliação apagada, link morto');
   smtp.close();
 
   // apagar e travas
