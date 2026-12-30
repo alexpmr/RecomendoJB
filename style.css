@@ -144,6 +144,9 @@ small{color:var(--suave)}
 .quem{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .75rem;margin-bottom:.35rem!important}.quem time{margin:0}
 .dada{display:flex;align-items:center;gap:.6rem}.dada time{font-size:.88rem;color:var(--suave)}
 .escrito{white-space:pre-line;overflow-wrap:anywhere}
+.resposta{margin:.9rem 0 0 1.25rem;padding:.8rem 1rem;background:var(--fundo);border-left:4px solid var(--laranja);border-radius:0 6px 6px 0;overflow-wrap:anywhere}.resposta p{margin:0}
+.painel .aviso summary{margin-top:.75rem}
+.painel blockquote{margin:1.25rem 0;overflow-wrap:anywhere}.painel blockquote p+p{margin-top:.4rem}
 #lista-avaliacoes li:first-child{border-top:0;padding-top:0}
 #avaliacoes>h3{margin-top:1.75rem}
 .painel>.fichas{margin-top:1.25rem}

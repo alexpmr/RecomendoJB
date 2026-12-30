@@ -1,22 +1,11 @@
 <?php
-// Painel do Alex: ver, aprovar ou recusar pedidos de anúncio e avaliações.
+// Painel do Alex: ver, aprovar ou recusar pedidos de anúncio, avaliações e respostas de anunciantes.
 declare(strict_types=1);
 require __DIR__ . '/../envio/lib.php';
-header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: same-origin');
-header('X-Robots-Tag: noindex, nofollow');
-header('Cache-Control: no-store');
+require __DIR__ . '/../envio/pagina.php';
 
 const VALIDADE_LINK = 7 * 86400;
-function h(?string $s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function volta(string $para = '/aprovar/'): never { header("Location: $para", true, 303); exit; }
-function pagina(string $corpo, int $http = 200): never {
-  http_response_code($http);
-  header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Área administrativa | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css?v=' . (int) @filemtime(__DIR__ . '/../style.css') . '"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
-  exit;
-}
 function entrega(string $arq, string $tipo, ?string $baixar = null): never {
   header("Content-Type: $tipo");
   if ($baixar) header("Content-Disposition: attachment; filename=\"$baixar\"");
@@ -154,7 +143,19 @@ try {
       case 'apagar':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
         travado('envio', fn() => apagar($id)); volta();
-      case 'publicar-avaliacao': decidirAvaliacao($id, true); volta('/aprovar/#avaliacoes');
+      case 'publicar-avaliacao': // na primeira vez, o anunciante recebe o link de resposta; se o e-mail não sair, o painel mostra o cartão com o WhatsApp
+        volta(decidirAvaliacao($id, true) && !convidar($id) ? "/aprovar/#a-$id" : '/aprovar/#avaliacoes');
+      case 'mandar-convite': convidar($id); volta("/aprovar/#a-$id");
+      case 'publicar-resposta':
+        mudarResposta($id, function (?array $r) {
+          if (!$r || !hash_equals(md5($r['texto']), (string) ($_POST['versao'] ?? ''))) throw new Recusado('O anunciante mudou a resposta. Volte e leia de novo antes de publicar.', 409);
+          return ['situacao' => 'aprovada'] + $r;
+        });
+        volta('/aprovar/#respostas');
+      case 'apagar-resposta':
+        if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
+        mudarResposta($id, fn(?array $r) => ($r['situacao'] ?? '') === 'aprovada' ? throw new Recusado('Resposta publicada não sai por aqui.') : null); // evita clique por engano
+        volta('/aprovar/#respostas');
       case 'apagar-avaliacao':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
         if (lerAvaliacao($id)['situacao'] !== 'pendente') throw new Recusado('Avaliação publicada não sai por aqui.'); // evita clique por engano
@@ -182,20 +183,35 @@ try {
     return $o . '<div class="acoes">' . ($e['situacao'] === 'pendente' ? $botao('aprovar', $id, 'Aprovar', 'zap') . $botao('apagar', $id, 'Recusar e apagar', 'claro', $certeza) : $botao('aprovar', $id, 'Gerar novo link', 'claro') . $botao('apagar', $id, 'Já publicado, apagar daqui', 'claro', $certeza)) . '</div></article>';
   };
   $avs = avaliacoes();
-  $avaliacao = function (string $id, array $a) use ($botao, $certeza, $avs): string {
+  $textoResposta = fn(array $r): string => '<div class="resposta"><p><strong>Resposta do anunciante</strong> em ' . date('d/m/Y \à\s H:i', $r['criado']) . '</p><p>' . nl2br(h($r['texto'])) . '</p></div>';
+  // numa avaliação publicada: a resposta que já existe ou como fazer o link chegar ao anunciante
+  $contatoAnunciante = function (string $id, array $a) use ($botao, $textoResposta): string {
+    if ($r = $a['resposta'] ?? null) return $r['situacao'] === 'pendente' ? '<p><a href="#respostas">O anunciante respondeu e espera sua decisão.</a></p>' : $textoResposta($r);
+    if (!$c = anunciante($a['ad'])) return '';
+    $v = $a['convite'] ?? [];
+    $estado = isset($v['em']) ? 'O link para responder foi enviado para <strong>' . h($v['para']) . '</strong> em ' . date('d/m/Y \à\s H:i', $v['em']) . '.'
+      : (isset($v['erro']) ? 'O e-mail com o link para responder não saiu: ' . h($v['erro']) . '.' : ($c['email'] === '' ? 'Este anúncio não tem e-mail. Mande o link para responder pelo WhatsApp.' : 'O link para responder ainda não foi enviado.'));
+    $zap = $c['fone'] === '' ? '' : '<a class="botao zap" target="_blank" rel="noopener noreferrer" href="' . h('https://wa.me/55' . $c['fone'] . '?text=' . rawurlencode(convite($id, $a, $c['titulo']))) . '">Mandar link pelo WhatsApp</a>';
+    return '<div class="aviso"><p>' . $estado . '</p><div class="acoes">' . $zap . ($c['email'] === '' ? '' : $botao('mandar-convite', $id, isset($v['em']) ? 'Reenviar e-mail' : 'Enviar e-mail', 'claro')) . '</div>'
+      . '<details><summary>Ver o link</summary><p>' . h(linkResposta($id)) . '</p></details></div>';
+  };
+  $avaliacao = function (string $id, array $a) use ($botao, $certeza, $avs, $contatoAnunciante): string {
     $iguais = count(array_filter($avs, fn($x) => $x['ad'] === $a['ad'] && $x['conexao'] === $a['conexao'])) - 1;
     $pendente = $a['situacao'] === 'pendente';
-    return '<article class="caixa"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
-      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '')
+    return '<article class="caixa" id="a-' . h($id) . '"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
+      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '') . ($pendente ? '' : $contatoAnunciante($id, $a))
       . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
       . ($pendente ? '<div class="acoes">' . $botao('publicar-avaliacao', $id, 'Publicar', 'zap') . $botao('apagar-avaliacao', $id, 'Recusar e apagar', 'claro', $certeza) . '</div>' : '') . '</article>';
   };
+  $resposta = fn(string $id, array $a): string => '<article class="caixa"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> Avaliação de <strong>' . h($a['nome']) . '</strong></p>' . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '')
+    . $textoResposta($a['resposta']) . '<div class="acoes">' . $botao('publicar-resposta', $id, 'Publicar resposta', 'zap', '<input type="hidden" name="versao" value="' . md5($a['resposta']['texto']) . '">') . $botao('apagar-resposta', $id, 'Recusar e apagar resposta', 'claro', $certeza) . '</div></article>';
   $secao = fn($ancora, $t, $x, $f) => "<h2 id=\"$ancora\" class=\"grupo\">$t (" . count($x) . ')</h2>' . ($x ? implode('', array_map($f, array_keys($x), $x)) : '<p>Nada aqui.</p>');
   $l = todos(); $o = '<div class="acoes cab"><h1>Área administrativa</h1>' . $botao('sair', '', 'Sair', 'claro') . '</div>';
   $so = fn($x, $s) => array_filter($x, fn($e) => $e['situacao'] === $s);
   $partes = [ // âncora => [título, itens, como mostrar]
     'pedidos' => ['Anúncios esperando sua decisão', $so($l, 'pendente'), $cartao],
     'avaliacoes' => ['Avaliações esperando sua decisão', $so($avs, 'pendente'), $avaliacao],
+    'respostas' => ['Respostas de anunciantes esperando sua decisão', array_filter($avs, fn($a) => ($a['resposta']['situacao'] ?? '') === 'pendente'), $resposta],
     'aprovados' => ['Anúncios aprovados', $so($l, 'aprovado'), $cartao],
     'publicadas' => ['Avaliações publicadas', $so($avs, 'aprovada'), $avaliacao],
   ];
