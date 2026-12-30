@@ -25,10 +25,12 @@ function ler(dir) {
 }
 const cats = JSON.parse(fs.readFileSync('content/categorias.json', 'utf8'));
 const catPor = Object.fromEntries(cats.map(c => [c.slug, c]));
-const ads = ler('content/anuncios');
+const todos = ler('content/anuncios');
+// "inativo": true tira o anúncio do ar sem apagar os dados; o endereço dele leva à categoria
+const ads = todos.filter(a => !a.inativo);
 const paginas = ler('content/paginas');
 
-for (const a of ads) {
+for (const a of todos) {
   if (!a.titulo) erros.push(`${a.slug}: falta o título`);
   if (!/^\d{4}-\d\d-\d\d$/.test(a.data)) erros.push(`${a.slug}: data deve ser AAAA-MM-DD`);
   if (!a.categorias?.length) erros.push(`${a.slug}: falta a categoria`);
@@ -41,7 +43,7 @@ pastas.forEach((p, i) => {
   if (pastas.indexOf(p) !== i) erros.push(`categorias.json: "${p}" aparece em duas categorias, e o endereço dos anúncios ficaria ambíguo`);
   if (fs.existsSync('public/' + p) || ['ad', 'cat', 'tag', 'author', 'sobre-este-site', 'anuncios-mais-recentes', 'categories', 'blog', 'create-listing', 'chatbot'].includes(p)) erros.push(`categorias.json: "${p}" é um nome reservado do site`);
 });
-for (const a of ads) if (!/^[a-z0-9-]+$/.test(a.slug)) erros.push(`${a.slug}: use só letras minúsculas sem acento, números e hífen no nome do arquivo`);
+for (const a of todos) if (!/^[a-z0-9-]+$/.test(a.slug)) erros.push(`${a.slug}: use só letras minúsculas sem acento, números e hífen no nome do arquivo`);
 if (erros.length) { console.error('Corrija antes de publicar:\n- ' + erros.join('\n- ')); process.exit(1); }
 ads.sort((a, b) => b.data.localeCompare(a.data) || (b.id ?? 1e9) - (a.id ?? 1e9) || a.slug.localeCompare(b.slug));
 
@@ -49,8 +51,10 @@ ads.sort((a, b) => b.data.localeCompare(a.data) || (b.id ?? 1e9) - (a.id ?? 1e9)
 const pastaCat = c => c.split('/').pop();
 const urlAd = a => `/${pastaCat(a.categorias[0])}/${a.slug}/`;
 const naCat = s => ads.filter(a => a.categorias.some(c => c === s || c.startsWith(s + '/')));
-const pais = cats.filter(c => !c.slug.includes('/'));
-const filhas = p => cats.filter(c => c.slug.startsWith(p + '/'));
+// categoria sem anúncio no ar sai dos menus e das contagens até ter um
+const vivas = cats.filter(c => naCat(c.slug).length);
+const pais = vivas.filter(c => !c.slug.includes('/'));
+const filhas = p => vivas.filter(c => c.slug.startsWith(p + '/'));
 
 // ---------- contatos ----------
 function telefones(s = '') {
@@ -97,7 +101,7 @@ function imagemSocial(img) {
   return `<meta property="og:image" content="${SITE}${esc(img || '/img/compartilhar-2.jpg')}"><meta property="og:image:width" content="${l}"><meta property="og:image:height" content="${a}">`;
 }
 const NAV = [['/#categorias', 'Categorias'], ['/ad/', 'Todos os anúncios'], ['/sobre-este-site/', 'Como anunciar aqui']];
-const opcoes = sel => '<option value="">Todas as categorias</option>' + cats.map(c =>
+const opcoes = sel => '<option value="">Todas as categorias</option>' + vivas.map(c =>
   `<option value="${c.slug}"${c.slug === sel ? ' selected' : ''}>${c.slug.includes('/') ? '&nbsp;&nbsp;&nbsp;' : ''}${esc(c.nome)}</option>`).join('');
 
 function layout({ antes = '', titulo, aba = titulo ? `${titulo} | RecomendoJB` : 'RecomendoJB: empresas indicadas no Jardim Botânico', descricao = LEMA, url, corpo, img, cat, ld, noindex }) {
@@ -290,8 +294,8 @@ grava('/', layout({ url: '/', descricao: `${ads.length} empresas e profissionais
 grava('/ad/', layout({ titulo: 'Todos os anúncios', descricao: `Lista completa com ${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico, em Brasília. Busque por nome, serviço ou bairro.`, url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
 for (const c of cats) {
   const l = naCat(c.slug), pai = c.slug.split('/')[0], f = filhas(c.slug);
-  grava(`/cat/${c.slug}/`, layout({ titulo: c.nome, descricao: `${c.nome} no Jardim Botânico, em Brasília: ${l.length} ${l.length === 1 ? 'indicação' : 'indicações'} de moradores.`, url: `/cat/${c.slug}/`, cat: c.slug,
-    corpo: `${trilha([...(pai !== c.slug ? [[catPor[pai].nome, `/cat/${pai}/`]] : []), [c.nome]])}<section class="bloco"><h1>${esc(c.nome)} (${l.length})</h1>${f.length ? `<p class="fichas">${f.map(x => `<a href="/cat/${x.slug}/">${esc(x.nome)} <b>${naCat(x.slug).length}</b></a>`).join('')}</p>` : ''}${grade(l)}</section>` }));
+  grava(`/cat/${c.slug}/`, layout({ titulo: c.nome, noindex: !l.length, descricao: `${c.nome} no Jardim Botânico, em Brasília: ${l.length} ${l.length === 1 ? 'indicação' : 'indicações'} de moradores.`, url: `/cat/${c.slug}/`, cat: c.slug,
+    corpo: `${trilha([...(pai !== c.slug ? [[catPor[pai].nome, `/cat/${pai}/`]] : []), [c.nome]])}<section class="bloco"><h1>${esc(c.nome)}${l.length ? ` (${l.length})` : ''}</h1>${l.length ? '' : `<p class="vazio">No momento, não há anúncios nesta categoria. Veja outros em <a href="/cat/${pai}/">${esc(catPor[pai].nome)}</a> ou <a href="/ad/">todos os anúncios</a>.</p>`}${f.length ? `<p class="fichas">${f.map(x => `<a href="/cat/${x.slug}/">${esc(x.nome)} <b>${naCat(x.slug).length}</b></a>`).join('')}</p>` : ''}${grade(l)}</section>` }), l.length > 0);
 }
 for (const a of ads) grava(urlAd(a), paginaAnuncio(a));
 for (const p of paginas) grava(`/${p.slug}/`, layout({ titulo: p.titulo, descricao: p.descricao, url: `/${p.slug}/`,
@@ -300,6 +304,7 @@ for (const p of paginas) grava(`/${p.slug}/`, layout({ titulo: p.titulo, descric
 // /ad/nome/ (endereço antigo) ou outra categoria no lugar da atual levam ao endereço novo; /categoria/ sozinha leva à lista dela
 fs.appendFileSync(`${OUT}/.htaccess`, `<IfModule mod_rewrite.c>
 ${ads.map(a => `RewriteRule ^(?!${pastaCat(a.categorias[0])}/|cat/)[a-z0-9-]+/${a.slug}/?$ ${urlAd(a)} [R=301,L]`).join('\n')}
+${todos.filter(a => a.inativo).map(a => `RewriteRule ^(?!cat/)[a-z0-9-]+/${a.slug}/?$ /cat/${a.categorias[0]}/ [R=302,L]`).join('\n')}
 ${cats.map(c => `RewriteRule ^${pastaCat(c.slug)}/?$ /cat/${c.slug}/ [R=301,L]`).join('\n')}
 </IfModule>
 `);
@@ -312,4 +317,4 @@ grava('/busca.json', JSON.stringify(ads.map(a => ({ s: a.slug, c: a.categorias,
   l: norm([a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(' ')) }))), false);
 grava('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}</urlset>\n`, false);
 grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nSitemap: ${SITE}/sitemap.xml\n`, false);
-console.log(`Pronto: ${ads.length} anúncios, ${cats.length} categorias, ${urls.length} páginas em ${OUT}/`);
+console.log(`Pronto: ${ads.length} anúncios, ${vivas.length} categorias, ${urls.length} páginas em ${OUT}/`);
