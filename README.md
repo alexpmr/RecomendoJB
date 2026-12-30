@@ -33,6 +33,8 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 
 ## Avaliações
 
+Os comentários do site antigo não têm nota. Os claramente positivos levam `"recomenda": true` (uma vez por pessoa, nunca a resposta do próprio anunciante) e somam no selo "N recomendações", separado da média em estrelas.
+
 Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota.
 
 O nome do arquivo do anúncio liga as avaliações a ele: mudar a categoria não atrapalha, mas se o arquivo mudar de nome, elas deixam de aparecer.
