@@ -2,7 +2,7 @@
 
 Site de indicações do Jardim Botânico (Brasília). Páginas prontas em HTML, sem WordPress, sem banco de dados e sem plugins para atualizar.
 
-- `content/anuncios/`: um arquivo por anúncio. O nome do arquivo vira o endereço (`doce-capital.html` abre em `/ad/doce-capital/`).
+- `content/anuncios/`: um arquivo por anúncio. A primeira categoria e o nome do arquivo formam o endereço (`doce-capital-confeitaria.html` em `gastronomia/confeitaria` abre em `/confeitaria/doce-capital-confeitaria/`). O antigo `/ad/doce-capital-confeitaria/` redireciona para ele.
 - `content/categorias.json`: categorias e subcategorias.
 - `content/paginas/`: páginas avulsas, como "Como anunciar aqui".
 - `content/site.json`: endereço, lema e e-mail de contato. Com o e-mail vazio, o link de reportar problema e o aviso de novo pedido ficam desligados.
@@ -33,6 +33,6 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 
 Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota.
 
-O endereço do anúncio (`/ad/nome/`) liga as avaliações a ele: se o arquivo mudar de nome, elas deixam de aparecer.
+O nome do arquivo do anúncio liga as avaliações a ele: mudar a categoria não atrapalha, mas se o arquivo mudar de nome, elas deixam de aparecer.
 
 Teste: `node build.mjs && node testes/envio.mjs` (precisa de PHP e `unzip`).
