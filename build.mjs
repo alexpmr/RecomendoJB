@@ -158,22 +158,20 @@ function capa(a, alt = '') {
   const c = catPor[a.categorias[0]];
   return `<div class="capa arte" aria-hidden="true">${icone(c.icone ? c : catPor[c.slug.split('/')[0]])}<span>${esc(c.nome)}</span></div>`;
 }
-// "estimativa" (1 a 5): leitura que o RecomendoJB fez de cada comentário sem estrelas. Aparece só somada, com esse rótulo, e nunca
-// entra na média dos visitantes nem nos dados para o Google
+// "estimativa" (1 a 5): leitura que o RecomendoJB fez de cada comentário sem estrelas. Aparece só somada, como nota do RecomendoJB,
+// até chegar a primeira avaliação de visitante (src/site.js troca uma pela outra); nunca vai nos dados para o Google
 const estimadas = a => planos(a.comentarios).map(c => c.estimativa).filter(Boolean);
-const mediaDe = l => l.reduce((s, n) => s + n, 0) / l.length;
-const estrelas = m => `<span class="nota" style="--n:${+(m * 20).toFixed(1)}%" role="img" aria-label="${m.toFixed(1).replace('.', ',')} de 5 estrelas">★★★★★</span>`;
-const estimada = (a, inteiro) => { const l = estimadas(a), m = l.length && mediaDe(l); return m ? `<p class="estimada">${estrelas(m)} <span>${m.toFixed(1).replace('.', ',')} · Nota estimada${inteiro ? ' pelo RecomendoJB<small>a partir dos comentários</small>' : ''}</span></p>` : ''; };
-function barrasEstimadas(a) {
-  const l = estimadas(a);
-  if (!l.length) return '';
-  return `<div class="estimativa"><p><strong>Nota estimada pelo RecomendoJB</strong> a partir dos comentários</p><div class="resumo"><div class="barras">${[5, 4, 3, 2, 1].map(n => { const q = l.filter(x => x === n).length; return `<span>${n}</span><span class="barra" style="--n:${+(100 * q / l.length).toFixed(1)}%" role="img" aria-label="Nota estimada ${n}: ${q}"></span><span>${q}</span>`; }).join('')}</div><div class="total"><strong>${mediaDe(l).toFixed(1).replace('.', ',')}</strong>${estrelas(mediaDe(l))}<span>${l.length === 1 ? '1 comentário' : `${l.length} comentários`}</span></div></div>
-<p><small>Leitura dos comentários sem estrelas, que não entra na média das avaliações com nota. Repetidos, perguntas e respostas do anunciante não contam.</small></p></div>`;
+const mediaDe = l => l.reduce((s, n) => s + n, 0) / l.length, virgula = m => m.toFixed(1).replace('.', ',');
+const estrelas = m => `<span class="nota" style="--n:${+(m * 20).toFixed(1)}%" role="img" aria-label="${virgula(m)} de 5 estrelas">★★★★★</span>`;
+const notaDaCasa = a => { const l = estimadas(a); return l.length ? `<p class="da-casa">${estrelas(mediaDe(l))} <span>${virgula(mediaDe(l))} · Nota do RecomendoJB</span></p>` : ''; };
+function quadro(a) {
+  const l = estimadas(a), t = l.length;
+  return `<div class="resumo"><div class="barras">${[5, 4, 3, 2, 1].map(n => { const q = l.filter(x => x === n).length; return `<span>${n}</span><span class="barra" style="--n:${t ? +(100 * q / t).toFixed(1) : 0}%" role="img" aria-label="Nota ${n}: ${q}"></span><span>${q}</span>`; }).join('')}</div><div class="total">${t ? `<strong>${virgula(mediaDe(l))}</strong>${estrelas(mediaDe(l))}` : '<span class="nota" style="--n:0%" aria-hidden="true">★★★★★</span><span>Seja o primeiro<br>a avaliar</span>'}</div></div>${t ? `<p class="base">Nota do RecomendoJB, com base em ${t === 1 ? '1 comentário' : `${t} comentários`}</p>` : ''}`;
 }
 const selo = a => { const n = estimadas(a).filter(x => x >= 4).length; return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
 const card = a => `<article class="card" data-slug="${a.slug}"><a href="${urlAd(a)}">
 ${capa(a)}
-<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${estimada(a)}${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
+<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${notaDaCasa(a)}${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
@@ -202,7 +200,7 @@ function corpoAnuncio(h, titulo) {
 }
 // a mesma conta está em src/site.js
 const avatar = n => `<span class="avatar c${[...n].reduce((s, l) => s + l.codePointAt(0), 0) % 6}" aria-hidden="true">${esc([...n.trim()][0].toUpperCase())}</span>`;
-const comentario = c => `<li><p class="quem">${avatar(c.autor)}<strong>${esc(c.autor)}</strong><time datetime="${c.data}">${dataBR(c.data)}</time></p><p>${esc(c.texto).replace(/\n/g, '<br>')}</p>${c.respostas ? `<ol>${c.respostas.map(comentario).join('')}</ol>` : ''}</li>`;
+const comentario = c => `<li><p class="quem">${avatar(c.autor)}<strong>${esc(c.autor)}</strong><time datetime="${c.data}">${dataBR(c.data)}</time>${c.estimativa >= 4 ? '<span class="selo">Comentário positivo</span>' : ''}</p><p>${esc(c.texto).replace(/\n/g, '<br>')}</p>${c.respostas ? `<ol>${c.respostas.map(comentario).join('')}</ol>` : ''}</li>`;
 
 function paginaAnuncio(a) {
   const url = urlAd(a), tels = telefones(a.whatsapp), c0 = a.categorias[0], pai = c0.split('/')[0];
@@ -222,12 +220,12 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${estimada(a, true)}${selo(a) ? `<p class="selo"><a href="#avaliacoes">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
+<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${notaDaCasa(a)}${selo(a) ? `<p class="selo"><a href="#avaliacoes">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
 <section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
-<div class="resumo"${estimadas(a).length ? ' hidden' : ''}><div class="barras">${[5, 4, 3, 2, 1].map(n => `<span>${n}</span><span class="barra" style="--n:0%" role="img" aria-label="${n} estrelas: 0"></span><span>0</span>`).join('')}</div><div class="total"><span class="nota" style="--n:0%" aria-hidden="true">★★★★★</span><span>Nenhuma avaliação<br>ainda</span></div></div>${barrasEstimadas(a)}
+${quadro(a)}
 ${avaliar(a)}
 <ol class="coments" id="lista-avaliacoes">${com.map(comentario).join('')}</ol></section>
 </article>

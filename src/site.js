@@ -59,6 +59,7 @@ if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m =>
   if (!n) return;
   const p = cria('p', 'media');
   p.append(estrelas(media), ` ${virgula(media)} (${n})`);
+  $('.da-casa', c)?.remove();
   $('h3', c).after(p);
 })).catch(() => {});
 
@@ -73,7 +74,7 @@ if (avs) {
       b.style.setProperty('--n', `${100 * q / l.length}%`); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${n} estrelas: ${q}`);
       barras.append(cria('span', '', n), b, cria('span', '', q));
     }
-    r.replaceChildren(barras, total); r.hidden = false;
+    r.replaceChildren(barras, total); $('.base', avs)?.remove(); $('.perfil .da-casa')?.remove(); // com nota de visitante, só ela vale
     $('#lista-avaliacoes').prepend(...l.map(a => {
       const li = cria('li', ''), quem = cria('p', 'quem'), p = cria('p', 'dada'), t = cria('time', '', a.data.split('-').reverse().join('/'));
       const av = cria('span', `avatar c${[...a.nome].reduce((s, l) => s + l.codePointAt(0), 0) % 6}`, [...a.nome][0].toUpperCase());
