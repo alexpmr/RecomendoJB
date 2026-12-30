@@ -157,6 +157,7 @@ try {
       case 'publicar-avaliacao': decidirAvaliacao($id, true); volta('/aprovar/#avaliacoes');
       case 'apagar-avaliacao':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
+        if (lerAvaliacao($id)['situacao'] !== 'pendente') throw new Recusado('Avaliação publicada não sai por aqui.'); // evita clique por engano
         decidirAvaliacao($id, false); volta('/aprovar/#avaliacoes');
     }
     throw new Recusado('Pedido inválido.');
@@ -187,7 +188,7 @@ try {
     return '<article class="caixa"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
       . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '')
       . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
-      . '<div class="acoes">' . ($pendente ? $botao('publicar-avaliacao', $id, 'Publicar', 'zap') : '') . $botao('apagar-avaliacao', $id, $pendente ? 'Recusar e apagar' : 'Tirar do site', 'claro', $certeza) . '</div></article>';
+      . ($pendente ? '<div class="acoes">' . $botao('publicar-avaliacao', $id, 'Publicar', 'zap') . $botao('apagar-avaliacao', $id, 'Recusar e apagar', 'claro', $certeza) . '</div>' : '') . '</article>';
   };
   $secao = fn($ancora, $t, $x, $f) => "<h2 id=\"$ancora\" class=\"grupo\">$t (" . count($x) . ')</h2>' . ($x ? implode('', array_map($f, array_keys($x), $x)) : '<p>Nada aqui.</p>');
   $l = todos(); $o = '<div class="acoes cab"><h1>Área administrativa</h1>' . $botao('sair', '', 'Sair', 'claro') . '</div>';
