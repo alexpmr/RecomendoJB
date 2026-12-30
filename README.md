@@ -33,7 +33,7 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 
 ## Avaliações
 
-Os comentários do site antigo não têm nota. Os claramente positivos levam `"recomenda": true` (uma vez por pessoa, nunca a resposta do próprio anunciante) e somam no selo "N recomendações", separado da média em estrelas.
+Os comentários do site antigo não têm nota. Os claramente positivos levam `"recomenda": true` (uma vez por pessoa, nunca a resposta do próprio anunciante) e somam no selo "N recomendações", separado da média em estrelas. Os demais levam `"tom": "neutro"` ou `"tom": "negativo"`; repetidos e respostas do anunciante ficam sem marca. Essas marcas formam as barras de positivos, neutros e negativos, que não são estrelas.
 
 A "Nota do RecomendoJB" (`nota_site`, de 1 a 5) é dada pelo Alex como curador, com base nos comentários. Aparece com esse nome e não entra na média, na contagem, nas barras nem nos dados estruturados. Nunca vira estrela em nome de quem comentou.
 

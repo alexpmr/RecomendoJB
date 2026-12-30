@@ -35,6 +35,7 @@ for (const a of todos) {
   if (!/^\d{4}-\d\d-\d\d$/.test(a.data)) erros.push(`${a.slug}: data deve ser AAAA-MM-DD`);
   if (!a.categorias?.length) erros.push(`${a.slug}: falta a categoria`);
   if (a.nota_site !== undefined && ![1, 2, 3, 4, 5].includes(a.nota_site)) erros.push(`${a.slug}: "nota_site" vai de 1 a 5`);
+  for (const c of a.comentarios ?? []) if (c.tom && (c.recomenda || !['neutro', 'negativo'].includes(c.tom))) erros.push(`${a.slug}: "tom" é "neutro" ou "negativo"; elogio usa "recomenda"`);
   for (const c of a.categorias ?? []) if (!catPor[c]) erros.push(`${a.slug}: categoria inexistente "${c}"`);
   for (const [, u] of `src="${a.capa || ''}" ${a.corpo}`.matchAll(/(?:src|href)="(\/media\/[^"]+)"/g))
     if (!fs.existsSync('public' + decodeURI(u))) erros.push(`${a.slug}: arquivo não encontrado ${u}`);
@@ -159,6 +160,14 @@ function capa(a, alt = '') {
 }
 // "recomenda": true nos comentários antigos claramente positivos; não são notas e não entram na média de estrelas
 const recomendam = l => (l || []).reduce((n, c) => n + (c.recomenda ? 1 : 0) + recomendam(c.respostas), 0);
+// barras dos comentários antigos: contagem por tom, sem repetidos nem respostas do anunciante; não são estrelas
+const tons = l => (l || []).reduce((s, c) => { const r = tons(c.respostas), t = c.recomenda ? 0 : c.tom === 'neutro' ? 1 : c.tom === 'negativo' ? 2 : 3; return s.map((n, i) => n + r[i] + (i === t)); }, [0, 0, 0]);
+function barrasTom(a) {
+  const n = tons(a.comentarios), soma = n[0] + n[1] + n[2];
+  if (!n[0] && !n[2]) return ''; // só perguntas: não há opinião para mostrar
+  return `<div class="tons"><div class="barras">${['Positivos', 'Neutros', 'Negativos'].map((t, i) => `<span>${t}</span><span class="barra t${i}" style="--n:${100 * n[i] / soma}%" aria-hidden="true"></span><span>${n[i]}</span>`).join('')}</div>
+<p><small>Classificação feita pelo RecomendoJB a partir do que cada pessoa escreveu, sem contar repetidos nem respostas do anunciante. Não são notas em estrelas.</small></p></div>`;
+}
 const selo = a => { const n = recomendam(a.comentarios); return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
 // "nota_site": nota dada pelo Alex como curador. Fica sempre com este nome e fora da média, da contagem e dos dados para o Google
 const notaSite = (a, porque) => a.nota_site ? `<p class="nota-site"><span class="nota" style="--n:${a.nota_site * 20}%" role="img" aria-label="${a.nota_site} de 5 estrelas">★★★★★</span> <span>Nota do RecomendoJB${porque ? '<small>com base nos comentários dos moradores</small>' : ''}</span></p>` : '';
@@ -219,10 +228,10 @@ function paginaAnuncio(a) {
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
 <section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
-<div class="resumo"><p>Ainda não há avaliações com estrelas. Seja a primeira pessoa a avaliar.</p></div>
+<div class="resumo"><div class="barras">${[5, 4, 3, 2, 1].map(n => `<span>${n}</span><span class="barra" style="--n:0%" role="img" aria-label="${n} estrelas: 0"></span><span>0</span>`).join('')}</div><div class="total"><span class="nota" style="--n:0%" aria-hidden="true">★★★★★</span><span>Nenhuma avaliação<br>ainda</span></div></div>
 ${avaliar(a)}
 <ol class="coments" id="lista-avaliacoes"></ol>
-${com.length ? `<h3 id="antigos">Comentários do site antigo (${conta(com)})</h3>${selo(a) ? `<p class="selo">${selo(a)} por escrito, sem nota em estrelas</p>` : ''}<ol class="coments">${com.map(comentario).join('')}</ol>` : ''}</section>
+${com.length ? `<h3 id="antigos">Comentários do site antigo (${conta(com)})</h3>${barrasTom(a)}<ol class="coments">${com.map(comentario).join('')}</ol>` : ''}</section>
 </article>
 <aside>
 <section class="caixa contato"><h2>Contato</h2>${zap.join('') || '<p>Veja os contatos nas informações do anúncio.</p>'}
