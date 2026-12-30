@@ -15,11 +15,12 @@ img,video{max-width:100%;height:auto}
 
 /* topo e busca */
 .topo{background:#fff}
-.topo .larg{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;padding-block:1rem}
-.logo img{display:block;width:min(390px,62vw)}
-.topo nav{display:flex;flex-wrap:wrap;gap:.25rem 1.75rem}
-.topo nav a{color:var(--azul);font-weight:600;text-decoration:none;padding:.5rem 0;border-bottom:3px solid transparent}
-.topo nav a:hover,.topo nav [aria-current]{border-color:var(--laranja)}
+.logo{display:block;padding-block:1.1rem .9rem}
+.logo img{display:block;width:min(1100px,100%);margin-inline:auto}
+.topo nav{background:var(--laranja)}
+.topo nav .larg{display:flex;flex-wrap:wrap;justify-content:center;gap:0 2.5rem}
+.topo nav a{color:var(--azul);font-weight:700;text-decoration:none;padding:.6rem 0 .45rem;border-bottom:3px solid transparent}
+.topo nav a:hover,.topo nav [aria-current]{border-color:var(--azul)}
 .faixa{height:17px;background:var(--laranja)}
 .busca{display:grid;grid-template-columns:2fr 1.4fr 1.4fr auto;gap:1rem;background:#fff;padding:1.1rem;border-radius:0 0 8px 8px;box-shadow:var(--sombra)}
 input,select,textarea{width:100%;min-width:0;font:inherit;color:inherit;background:var(--fundo);border:1px solid #c9ccd1;border-radius:6px;padding:.6rem .75rem}
@@ -164,11 +165,12 @@ input[type=checkbox]{flex:none;width:1.25rem;height:1.25rem;margin:.2rem 0 0;acc
 .acoes{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin-top:1rem}.acoes.cab{justify-content:space-between;align-items:center}.acoes.cab h1{margin:0}
 .acoes .marca{margin-bottom:.5rem}
 
-@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}.busca{grid-template-columns:1fr 1fr}.topo .larg{flex-direction:column}.topo nav{justify-content:center}}
+@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}.busca{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.logo img{width:min(340px,90%)}}
 @media(max-width:700px){
 body{font-size:16px}
 .busca{grid-template-columns:1fr;gap:.6rem}
-.topo nav{gap:0 1.1rem;font-size:.95rem}
+.topo nav .larg{gap:0 1rem;width:100%}.topo nav a{font-size:clamp(.8rem,3.9vw,.95rem)}
 .bloco{margin:2rem 0}.caixa{padding:1.2rem}
 .cats{columns:2;column-gap:.75rem}.catg{padding:.9rem;margin-bottom:.75rem}
 .catg h3{position:relative;font-size:1rem}.catg h3 a{flex-direction:column;align-items:flex-start;gap:.5rem;padding:0}.catg h3 b{position:absolute;top:0;right:0}
