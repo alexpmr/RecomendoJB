@@ -6,7 +6,8 @@ require __DIR__ . '/../envio/lib.php';
 function avaliar(): array {
   if (($_POST['site'] ?? '') !== '') throw new Recusado('Não foi possível enviar.'); // campo invisível, só robô preenche
   $ad = $_POST['ad'] ?? '';
-  if (!is_string($ad) || !preg_match('/^[a-z0-9][a-z0-9_-]*$/D', $ad) || !is_file($_SERVER['DOCUMENT_ROOT'] . "/ad/$ad/index.html")) throw new Recusado('Anúncio não encontrado.', 404);
+  $url = is_string($ad) ? enderecoAnuncio($ad) : null;
+  if (!$url) throw new Recusado('Anúncio não encontrado.', 404);
   if (!is_string($_POST['nota'] ?? null) || !preg_match('/^[1-5]$/D', $_POST['nota'])) throw new Recusado('Escolha de 1 a 5 estrelas.');
   $r = ['ad' => $ad, 'nota' => (int) $_POST['nota'], 'nome' => limpa('nome', 'Nome', 60, true),
     'texto' => limpa('texto', 'Comentário', 1500, false, true), 'contato' => limpa('contato', 'WhatsApp ou e-mail', 100, false)];
@@ -15,7 +16,7 @@ function avaliar(): array {
   if (!dentroDoLimite("avaliar-$ad", 2, 30 * 86400)) throw new Recusado('Esta conexão já avaliou este anunciante.', 429);
   $id = date('Ymd') . '-' . bin2hex(random_bytes(8));
   salvarAvaliacao($id, $r + ['situacao' => 'pendente', 'criado' => time(), 'conexao' => conexao()]);
-  avisar('nova avaliação', "Chegou uma avaliação de {$r['nota']} estrela(s) para o anúncio /ad/$ad/");
+  avisar('nova avaliação', "Chegou uma avaliação de {$r['nota']} estrela(s) para o anúncio $url");
   return ['ok' => true];
 }
 

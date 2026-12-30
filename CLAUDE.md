@@ -11,7 +11,7 @@ Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione 
 4. Abra um pull request para o `main`. O merge publica o site (ver "Publicação" no README). Nunca edite o branch `publicado` à mão.
 
 Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
-Não mude os endereços `/ad/.../` e `/cat/.../`: são os mesmos do site antigo e o Google já os conhece.
+O endereço do anúncio é `/categoria/nome/`: a última parte da primeira categoria e o nome do arquivo. O build redireciona `/ad/nome/` (site antigo) e a categoria anterior para ele. Não mude o nome de um arquivo publicado nem os endereços `/cat/.../`: o Google já os conhece.
 
 ## Anúncio vindo do formulário
 O Alex cola "Publique este anúncio aprovado: <link>". Baixe o zip numa pasta nova fora do repositório (`dados.json` com os campos, mais logo, fotos e vídeos), confira o conteúdo e siga os passos de "Novo anúncio".

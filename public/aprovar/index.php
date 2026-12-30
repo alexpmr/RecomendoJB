@@ -143,7 +143,7 @@ try {
   $avaliacao = function (string $id, array $a) use ($botao, $certeza, $avs): string {
     $iguais = count(array_filter($avs, fn($x) => $x['ad'] === $a['ad'] && $x['conexao'] === $a['conexao'])) - 1;
     $pendente = $a['situacao'] === 'pendente';
-    return '<article class="caixa"><h3><a href="/ad/' . h($a['ad']) . '/" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
+    return '<article class="caixa"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
       . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '')
       . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
       . '<div class="acoes">' . ($pendente ? $botao('publicar-avaliacao', $id, 'Publicar', 'zap') : '') . $botao('apagar-avaliacao', $id, $pendente ? 'Recusar e apagar' : 'Tirar do site', 'claro', $certeza) . '</div></article>';

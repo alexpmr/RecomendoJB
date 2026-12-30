@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'rjb-')), raiz = T + '/public_html', priv = T + '/recomendojb-envios';
 fs.mkdirSync(raiz);
-for (const d of ['envio', 'aprovar', 'avaliar', 'ad']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
+for (const d of ['envio', 'aprovar', 'avaliar']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
 const H = 'http://127.0.0.1:8377';
 const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore' });
 const fd = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) Array.isArray(v) ? f.append(k, new Blob([v[0]]), v[1]) : f.append(k, v); return f; };
@@ -46,7 +46,7 @@ try {
   assert.equal((await envia({ acao: 'concluir', id, chave }))[0], 200);
   assert.equal((await arq('midia', png, 'tarde.png'))[0], 404, 'fechado depois de concluir');
   assert.deepEqual(fs.readdirSync(`${priv}/envios/${id}`).filter(f => !/^(dados\.json|(logo|foto)-\d+\.png)$/.test(f)), []);
-  assert.deepEqual(fs.readdirSync(raiz).sort(), ['ad', 'aprovar', 'avaliar', 'envio'], 'nada gravado na área pública');
+  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'avaliar', 'envio'], 'nada gravado na área pública');
 
   // painel
   assert.match((await painel())[1].toString(), /Falta criar a senha/);
@@ -76,7 +76,7 @@ try {
   assert.equal((await fetch(H + url.pathname + url.search + 'x')).status, 404);
 
   // avaliações
-  const [slug, outro] = fs.readdirSync(raiz + '/ad').filter(d => d !== 'index.html');
+  const [slug, outro] = JSON.parse(fs.readFileSync('dist/busca.json', 'utf8')).map(a => a.s);
   const nota = { ad: slug, nota: '5', nome: 'Bia <b>', texto: '<img src=x onerror=alert(1)>\nÓtimo', contato: '61 90000-0000', site: '' };
   const avalia = async (o, origin = H) => { const r = await fetch(H + '/avaliar/', { method: 'POST', body: fd({ ...nota, ...o }), headers: { origin } }); return [r.status, await r.json()]; };
   const vePublicas = async (q = '') => (await fetch(H + '/avaliar/' + q)).json();
