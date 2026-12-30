@@ -19,7 +19,7 @@ function ler(dir) {
   return fs.readdirSync(dir).filter(f => f.endsWith('.html')).map(f => {
     const m = fs.readFileSync(path.join(dir, f), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
     if (!m) { erros.push(`${f}: falta o bloco de dados entre ---`); return null; }
-    try { return { ...JSON.parse(m[1]), slug: f.slice(0, -5), corpo: m[2].trim() }; }
+    try { return { ...JSON.parse(m[1]), slug: f.slice(0, -5), corpo: m[2].trim().replace(/R\$ (?=\d)/g, 'R$\u00a0') }; }
     catch (e) { erros.push(`${f}: dados inválidos (${e.message})`); return null; }
   }).filter(Boolean);
 }
@@ -133,9 +133,20 @@ ${corpo}
 `;
 }
 
+// título sem quebra no hífen ("ar-condicionado" não vira "ar-" numa linha e "condicionado" na outra)
+const tit = s => esc(s).replace(/ – /g, '&nbsp;– ').replace(/[^\s-]+(?:-[^\s-]+)+/g, '<span class="junto">$&</span>');
+// para listagens e buscadores: o primeiro parágrafo do anúncio
+const resumo = a => texto((a.corpo.match(/<p>(?!\s*<img)[\s\S]*?<\/p>/) || [a.corpo])[0]);
+// foto principal: com "capa_fundo" (logos e artes) aparece inteira sobre essa cor; sem ela (fotos) preenche o espaço.
+// Quem não tem foto própria ganha a arte da categoria, com as cores do RecomendoJB
+function capa(a, alt = '') {
+  if (a.capa) return `<div class="capa${a.capa_fundo ? ' inteira' : ''}"${a.capa_fundo ? ` style="background:${esc(a.capa_fundo)}"` : ''}><img src="${esc(a.capa)}" alt="${esc(alt)}"${alt ? '' : ' loading="lazy"'}></div>`;
+  const c = catPor[a.categorias[0]];
+  return `<div class="capa arte" aria-hidden="true">${icone(c.icone ? c : catPor[c.slug.split('/')[0]])}<span>${esc(c.nome)}</span></div>`;
+}
 const card = a => `<article class="card" data-slug="${a.slug}"><a href="/ad/${a.slug}/">
-<div class="capa">${a.capa ? `<img src="${esc(a.capa)}" alt="" loading="lazy">` : `<span aria-hidden="true">${esc(a.titulo[0])}</span>`}</div>
-<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${esc(a.titulo)}</h3><p>${esc(corta(texto(a.corpo), 110))}</p></div></a></article>`;
+${capa(a)}
+<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3><p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
@@ -145,13 +156,18 @@ const blocoCats = () => `<div class="cats">${pais.map(p => {
   return `<section class="catg"><h3><a href="/cat/${p.slug}/">${icone(p)}<span>${esc(p.nome)}</span></a> <b>${naCat(p.slug).length}</b></h3>${f.length ? `<div class="subs"><ul>${f.slice(0, corte).join('')}</ul>${f.length > corte ? `<details><summary>Mais ${f.length - corte} em ${esc(p.nome)}</summary><ul>${f.slice(corte).join('')}</ul></details>` : ''}</div>` : ''}</section>`;
 }).join('\n')}</div>`;
 
-function corpoAnuncio(h) {
+function corpoAnuncio(h, titulo) {
   // fotos seguidas viram uma galeria
   h = h.replace(/(?:<p>(?:\s|&nbsp;|<br\/?>|<img[^>]*>)+<\/p>\s*)+/g, b => {
     const imgs = b.match(/<img[^>]*>/g) || [];
     return imgs.length > 1 ? `<div class="galeria">${imgs.join('')}</div>\n` : b;
   });
-  return h.replace(/<img /g, '<img loading="lazy" ').replace(/<img (?![^>]*alt=)/g, '<img alt="" ')
+  // cardápios e tabelas aparecem inteiros; vídeos ficam lado a lado
+  h = h.replace(/(<h2>(?:Cardápio|Opções) e preços<\/h2>\s*)(?:<div class="galeria">|<p>(?=<img))([\s\S]*?)<\/(?:div|p)>/g, '$1<div class="galeria folhas">$2</div>');
+  h = h.replace(/(?:<video[^>]*><\/video>\s*)+/g, b => `<div class="videos">${b.trim()}</div>\n`);
+  let foto = 0;
+  h = h.replace(/<img (?![^>]*alt=)/g, () => `<img alt="${esc(titulo)}, foto ${++foto}" `);
+  return h.replace(/<img /g, '<img loading="lazy" ')
     .replace(/<video /g, '<video controls preload="metadata" playsinline ')
     .replace(/<a href="https?:/g, m => m.replace('<a ', '<a target="_blank" rel="noopener" '));
 }
@@ -163,13 +179,14 @@ const conta = l => l.reduce((n, c) => n + 1 + conta(c.respostas || []), 0);
 function paginaAnuncio(a) {
   const url = `/ad/${a.slug}/`, tels = telefones(a.whatsapp), c0 = a.categorias[0], pai = c0.split('/')[0];
   const ender = [a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(', ');
+  const local = [...new Set([a.bairro, a.cidade].filter(Boolean))].join(', ');
   const ig = a.instagram && instagram(a.instagram), com = a.comentarios || [];
   const linhas = [
     ['Celular/WhatsApp', tels.length ? tels.map(t => `<a href="tel:+55${t}">${fone(t)}</a>`).join('<br>') + (/[a-zà-ÿ]{3}/i.test(a.whatsapp) ? `<br><small>${esc(a.whatsapp)}</small>` : '') : esc(a.whatsapp)],
     ['Horário de funcionamento', esc(a.horario).replace(/\n/g, '<br>')], ['Endereço', esc(a.endereco)], ['Bairro', esc(a.bairro)],
     ['Cidade', esc([a.cidade, a.estado].filter(Boolean).join(', '))], ['CEP', esc(a.cep)],
     ['Instagram', ig && (ig.url ? `<a href="${esc(ig.url)}" target="_blank" rel="noopener">${esc(ig.nome)}</a>` : esc(ig.nome))],
-    ['Facebook/Website', a.facebook && link(a.facebook)], ['Formas de pagamento', esc(a.pagamento)], ['Indicado por', esc(a.indicado_por)],
+    ['Facebook/Website', a.facebook && link(a.facebook)], ['E-mail', a.email && `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>`], ['Formas de pagamento', esc(a.pagamento)], ['Indicado por', esc(a.indicado_por)],
   ].filter(l => l[1]);
   const outros = [...new Set([...naCat(c0), ...naCat(pai)])].filter(x => x !== a).slice(0, 3);
   const oi = enc(`Olá! Vi seu anúncio no RecomendoJB (${SITE}${url}).`), aqui = enc(SITE + url);
@@ -177,8 +194,8 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="heroi${a.capa ? '' : ' sem'}">${a.capa ? `<img src="${esc(a.capa)}" alt="">` : ''}<div><h1>${esc(a.titulo)}</h1><p>${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join(' ')}</p><p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
-<section class="caixa texto">${corpoAnuncio(a.corpo) || '<p>Entre em contato para saber mais.</p>'}
+<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
+<section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
 <section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
@@ -199,7 +216,7 @@ ${outros.length ? `<section class="bloco"><h2>Veja também</h2>${grade(outros)}<
 ${zap[0] ? `<div class="fixo">${zap[0]}</div>` : ''}`;
   const ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: a.titulo, url: SITE + url, ...(a.capa && { image: SITE + a.capa }), ...(tels[0] && { telephone: '+55' + tels[0] }),
     address: { '@type': 'PostalAddress', streetAddress: a.endereco, addressLocality: a.cidade, addressRegion: a.estado, postalCode: a.cep, addressCountry: 'BR' } };
-  return layout({ titulo: a.titulo, descricao: corta(texto(a.corpo), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
+  return layout({ titulo: a.titulo, descricao: corta(resumo(a), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
 }
 
 const NOTAS = ['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'];
