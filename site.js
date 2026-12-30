@@ -87,7 +87,7 @@ if (avs) {
       li.append(quem, p, cria('p', 'escrito', a.texto));
       return li;
     }));
-    const h = $('.heroi .media a');
+    const h = $('.perfil .media a');
     h.href = '#avaliacoes'; h.replaceChildren(estrelas(+media.toFixed(1)), ` ${virgula(media)} · ${quantas(l.length)}`);
   }).catch(() => {});
 
