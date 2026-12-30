@@ -1,6 +1,7 @@
 // Gera o site inteiro em dist/. Uso: node build.mjs   (não precisa instalar nada além do Node)
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const { endereco: SITE, lema: LEMA, email: EMAIL } = JSON.parse(fs.readFileSync('content/site.json', 'utf8'));
 const OUT = 'dist';
@@ -71,6 +72,9 @@ function link(v) {
 }
 
 // ---------- layout ----------
+// o endereço muda junto com o arquivo, para o navegador de quem já visitou o site não usar a versão antiga
+const versao = f => `/${f}?v=${createHash('sha256').update(fs.readFileSync('src/' + f)).digest('hex').slice(0, 10)}`;
+const CSS = versao('style.css'), JS = versao('site.js');
 function tamanho(f) { // largura e altura de um .webp
   const b = fs.readFileSync(f), k = b.toString('latin1', 12, 16);
   if (k === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
@@ -101,7 +105,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:url" content="${SITE}${url}">${imagemSocial(img)}
 <meta name="theme-color" content="#ff8736">
 <link rel="icon" href="/img/icone.png"><link rel="preload" href="/img/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="${CSS}">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
@@ -123,7 +127,7 @@ ${corpo}
 </main>
 <footer class="rodape"><div class="larg"><p>${LEMA}</p>
 <p>© ${new Date().getFullYear()} www.RecomendoJB.com.br | Todos os direitos reservados</p></div></footer>
-<script src="/site.js" defer></script>
+<script src="${JS}" defer></script>
 </body>
 </html>
 `;
