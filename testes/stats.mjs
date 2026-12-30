@@ -37,6 +37,10 @@ try {
   assert.equal(d.tabs.path.reduce((s, r) => s + r.pv, 0), 5, 'robô, arquivo e o próprio painel não contam');
   assert.equal(d.tabs.path.find(r => r.k === '/').title, 'Página inicial');
   assert.deepEqual([d.tabs.anuncio.length, d.tabs.anuncio[0].k, d.tabs.anuncio[0].pv, d.tabs.anuncio[0].v, d.tabs.anuncio[0].dur], [1, url, 2, 2, 40]);
+  const vistos = async ad => { const r = await fetch(H + '/stats/vistos.php?ad=' + encodeURIComponent(ad)); return [r.status, (await r.json()).n]; };
+  assert.deepEqual(await vistos(slug), [200, d.tabs.anuncio[0].v], 'o contador do anúncio é o mesmo do painel');
+  assert.deepEqual(await vistos(ads.find(a => a[1] !== slug)[1]), [200, 0]);
+  for (const x of ['%', 'nada', '']) assert.deepEqual(await vistos(x), [404, 0]);
   assert.match(cab.get('x-robots-tag'), /noindex/); assert.doesNotMatch(html, /200\.1\.2/, 'sem IP');
   assert.equal((await painel('?per=ontem'))[0].tabs.anuncio.length, 0);
 

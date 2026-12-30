@@ -48,6 +48,7 @@ Painel aberto, só de leitura e fora dos buscadores, igual ao do Boas Notícias 
 - **Coleta:** `beacon.js`, em todas as páginas, avisa `hit.php` de cada página aberta e do tempo que ela ficou visível. Robôs não contam.
 - **Dados:** ficam em `recomendojb-stats`, ao lado de `public_html`: sobrevivem às publicações e não estão no Git. O IP é guardado sem o último número. A base de localização (DB-IP) é baixada sozinha uma vez por mês.
 - **Anunciantes:** o bloco soma os acessos pelo nome do arquivo do anúncio, e os comentários vêm dos arquivos dos anúncios mais as avaliações publicadas em `/aprovar/`. O build grava a lista em `stats/anuncios.php`.
+- **Contador do anúncio:** "N visitantes viram este anúncio" vem de `stats/vistos.php` e é o mesmo número da coluna Visitantes do painel, no período "Tudo". Quem volta em outro dia conta de novo.
 - **Não contar os próprios acessos:** em `/stats/`, abra "Sobre estes dados" e clique em "Não contar os acessos deste navegador", em cada aparelho.
 
 Testes: `node build.mjs && node testes/envio.mjs && node testes/stats.mjs` (precisa de PHP e `unzip`).

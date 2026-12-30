@@ -64,6 +64,10 @@ if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m =>
 
 const avs = $('#avaliacoes');
 if (avs) {
+  // depois do load, para a visita de agora (beacon.js) já estar na conta
+  addEventListener('load', () => setTimeout(() => fetch(`/stats/vistos.php?ad=${avs.dataset.ad}`).then(r => r.json()).then(({ n }) => {
+    if (n) $('.vistos').textContent = n === 1 ? '1 visitante viu este anúncio' : `${n.toLocaleString('pt-BR')} visitantes viram este anúncio`;
+  }).catch(() => {}), 400));
   fetch(`/avaliar/?ad=${avs.dataset.ad}`).then(r => r.ok ? r.json() : []).then(l => {
     if (!l.length) return;
     const media = l.reduce((s, a) => s + a.nota, 0) / l.length, r = $('.resumo', avs), total = cria('div', 'total'), barras = cria('div', 'barras');
