@@ -23,6 +23,7 @@ function ler(dir) {
     catch (e) { erros.push(`${f}: dados inválidos (${e.message})`); return null; }
   }).filter(Boolean);
 }
+const planos = l => (l || []).flatMap(c => [c, ...planos(c.respostas)]); // comentários e respostas numa lista só
 const cats = JSON.parse(fs.readFileSync('content/categorias.json', 'utf8'));
 const catPor = Object.fromEntries(cats.map(c => [c.slug, c]));
 const todos = ler('content/anuncios');
@@ -34,8 +35,7 @@ for (const a of todos) {
   if (!a.titulo) erros.push(`${a.slug}: falta o título`);
   if (!/^\d{4}-\d\d-\d\d$/.test(a.data)) erros.push(`${a.slug}: data deve ser AAAA-MM-DD`);
   if (!a.categorias?.length) erros.push(`${a.slug}: falta a categoria`);
-  if (a.nota_site !== undefined && ![1, 2, 3, 4, 5].includes(a.nota_site)) erros.push(`${a.slug}: "nota_site" vai de 1 a 5`);
-  for (const c of a.comentarios ?? []) if (c.tom && (c.recomenda || !['neutro', 'negativo'].includes(c.tom))) erros.push(`${a.slug}: "tom" é "neutro" ou "negativo"; elogio usa "recomenda"`);
+  for (const c of planos(a.comentarios)) if (c.estimativa !== undefined && ![1, 2, 3, 4, 5].includes(c.estimativa)) erros.push(`${a.slug}: "estimativa" vai de 1 a 5`);
   for (const c of a.categorias ?? []) if (!catPor[c]) erros.push(`${a.slug}: categoria inexistente "${c}"`);
   for (const [, u] of `src="${a.capa || ''}" ${a.corpo}`.matchAll(/(?:src|href)="(\/media\/[^"]+)"/g))
     if (!fs.existsSync('public' + decodeURI(u))) erros.push(`${a.slug}: arquivo não encontrado ${u}`);
@@ -158,22 +158,22 @@ function capa(a, alt = '') {
   const c = catPor[a.categorias[0]];
   return `<div class="capa arte" aria-hidden="true">${icone(c.icone ? c : catPor[c.slug.split('/')[0]])}<span>${esc(c.nome)}</span></div>`;
 }
-// "recomenda": true nos comentários antigos claramente positivos; não são notas e não entram na média de estrelas
-const recomendam = l => (l || []).reduce((n, c) => n + (c.recomenda ? 1 : 0) + recomendam(c.respostas), 0);
-// barras dos comentários antigos: contagem por tom, sem repetidos nem respostas do anunciante; não são estrelas
-const tons = l => (l || []).reduce((s, c) => { const r = tons(c.respostas), t = c.recomenda ? 0 : c.tom === 'neutro' ? 1 : c.tom === 'negativo' ? 2 : 3; return s.map((n, i) => n + r[i] + (i === t)); }, [0, 0, 0]);
-function barrasTom(a) {
-  const n = tons(a.comentarios), soma = n[0] + n[1] + n[2];
-  if (!n[0] && !n[2]) return ''; // só perguntas: não há opinião para mostrar
-  return `<div class="tons"><div class="barras">${['Positivos', 'Neutros', 'Negativos'].map((t, i) => `<span>${t}</span><span class="barra t${i}" style="--n:${100 * n[i] / soma}%" aria-hidden="true"></span><span>${n[i]}</span>`).join('')}</div>
-<p><small>Classificação feita pelo RecomendoJB a partir do que cada pessoa escreveu, sem contar repetidos nem respostas do anunciante. Não são notas em estrelas.</small></p></div>`;
+// "estimativa" (1 a 5): leitura que o RecomendoJB fez de cada comentário antigo. Aparece só somada, com esse rótulo, e nunca
+// entra na média dos visitantes nem nos dados para o Google
+const estimadas = a => planos(a.comentarios).map(c => c.estimativa).filter(Boolean);
+const mediaDe = l => l.reduce((s, n) => s + n, 0) / l.length;
+const estrelas = m => `<span class="nota" style="--n:${+(m * 20).toFixed(1)}%" role="img" aria-label="${m.toFixed(1).replace('.', ',')} de 5 estrelas">★★★★★</span>`;
+const estimada = (a, inteiro) => { const l = estimadas(a), m = l.length && mediaDe(l); return m ? `<p class="estimada">${estrelas(m)} <span>${m.toFixed(1).replace('.', ',')} · Nota estimada${inteiro ? ' pelo RecomendoJB<small>a partir dos comentários do site antigo</small>' : ''}</span></p>` : ''; };
+function barrasEstimadas(a) {
+  const l = estimadas(a);
+  if (!l.length) return '';
+  return `<div class="estimativa"><p><strong>Nota estimada pelo RecomendoJB</strong> a partir dos comentários do site antigo</p><div class="resumo"><div class="barras">${[5, 4, 3, 2, 1].map(n => { const q = l.filter(x => x === n).length; return `<span>${n}</span><span class="barra" style="--n:${+(100 * q / l.length).toFixed(1)}%" role="img" aria-label="Nota estimada ${n}: ${q}"></span><span>${q}</span>`; }).join('')}</div><div class="total"><strong>${mediaDe(l).toFixed(1).replace('.', ',')}</strong>${estrelas(mediaDe(l))}<span>${l.length === 1 ? '1 comentário' : `${l.length} comentários`}</span></div></div>
+<p><small>Quem comentou não deu nota em estrelas. Repetidos, perguntas e respostas do anunciante não contam, e nada aqui entra na média dos visitantes.</small></p></div>`;
 }
-const selo = a => { const n = recomendam(a.comentarios); return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
-// "nota_site": nota dada pelo Alex como curador. Fica sempre com este nome e fora da média, da contagem e dos dados para o Google
-const notaSite = (a, porque) => a.nota_site ? `<p class="nota-site"><span class="nota" style="--n:${a.nota_site * 20}%" role="img" aria-label="${a.nota_site} de 5 estrelas">★★★★★</span> <span>Nota do RecomendoJB${porque ? '<small>com base nos comentários dos moradores</small>' : ''}</span></p>` : '';
+const selo = a => { const n = estimadas(a).filter(x => x >= 4).length; return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
 const card = a => `<article class="card" data-slug="${a.slug}"><a href="${urlAd(a)}">
 ${capa(a)}
-<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${notaSite(a)}${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
+<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${estimada(a)}${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
@@ -223,7 +223,7 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${notaSite(a, true)}${selo(a) ? `<p class="selo"><a href="#antigos">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
+<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${estimada(a, true)}${selo(a) ? `<p class="selo"><a href="#antigos">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
@@ -231,7 +231,7 @@ function paginaAnuncio(a) {
 <div class="resumo"><div class="barras">${[5, 4, 3, 2, 1].map(n => `<span>${n}</span><span class="barra" style="--n:0%" role="img" aria-label="${n} estrelas: 0"></span><span>0</span>`).join('')}</div><div class="total"><span class="nota" style="--n:0%" aria-hidden="true">★★★★★</span><span>Nenhuma avaliação<br>ainda</span></div></div>
 ${avaliar(a)}
 <ol class="coments" id="lista-avaliacoes"></ol>
-${com.length ? `<h3 id="antigos">Comentários do site antigo (${conta(com)})</h3>${barrasTom(a)}<ol class="coments">${com.map(comentario).join('')}</ol>` : ''}</section>
+${com.length ? `<h3 id="antigos">Comentários do site antigo (${conta(com)})</h3>${barrasEstimadas(a)}<ol class="coments">${com.map(comentario).join('')}</ol>` : ''}</section>
 </article>
 <aside>
 <section class="caixa contato"><h2>Contato</h2>${zap.join('') || '<p>Veja os contatos nas informações do anúncio.</p>'}
