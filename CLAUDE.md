@@ -12,6 +12,7 @@ Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione 
 4. Abra um pull request para o `main`. O merge publica o site (ver "Publicação" no README). Nunca edite o branch `publicado` à mão.
 
 Texto: o primeiro parágrafo diz o que a empresa faz (é o resumo nas listagens). Depois, seções com `h2`, como "Serviços", "Cardápio e preços", "Fotos" e "Vídeos". Sem emoji, sem frases em maiúsculas e sem repetir telefone, endereço ou horário que já estão nos campos.
+Hashtags: preencha `tags` com 5 a 12 termos que os moradores buscariam e que o anúncio de fato oferece (ex.: `"hambúrguer artesanal"`, sem `#`). O site mostra no fim do anúncio como #HambúrguerArtesanal, com link para a busca.
 Preços: `<ul class="precos"><li><span>Item<small>detalhe</small></span><strong>R$ 10,00</strong></li></ul>`. Fotos com legenda: `<div class="legendas"><figure><img ...><figcaption>...</figcaption></figure></div>`. Cardápios em imagem, sob o título "Cardápio e preços", aparecem inteiros.
 
 Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
