@@ -1,4 +1,4 @@
-// Testa o formulário e o painel de aprovação com o PHP de verdade. Uso: node build.mjs && node testes/envio.mjs
+// Testa o formulário, as avaliações e a área administrativa com o PHP de verdade. Uso: node build.mjs && node testes/envio.mjs
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'rjb-')), raiz = T + '/public_html', priv = T + '/recomendojb-envios';
 fs.mkdirSync(raiz);
-for (const d of ['envio', 'aprovar']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
+for (const d of ['envio', 'aprovar', 'avaliar', 'ad']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
 const H = 'http://127.0.0.1:8377';
 const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore' });
 const fd = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) Array.isArray(v) ? f.append(k, new Blob([v[0]]), v[1]) : f.append(k, v); return f; };
@@ -46,7 +46,7 @@ try {
   assert.equal((await envia({ acao: 'concluir', id, chave }))[0], 200);
   assert.equal((await arq('midia', png, 'tarde.png'))[0], 404, 'fechado depois de concluir');
   assert.deepEqual(fs.readdirSync(`${priv}/envios/${id}`).filter(f => !/^(dados\.json|(logo|foto)-\d+\.png)$/.test(f)), []);
-  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'envio'], 'nada gravado na área pública');
+  assert.deepEqual(fs.readdirSync(raiz).sort(), ['ad', 'aprovar', 'avaliar', 'envio'], 'nada gravado na área pública');
 
   // painel
   assert.match((await painel())[1].toString(), /Falta criar a senha/);
@@ -75,6 +75,39 @@ try {
   assert.equal(dados.campos.descricao, bom.descricao); assert.equal(dados.arquivos.length, 13);
   assert.equal((await fetch(H + url.pathname + url.search + 'x')).status, 404);
 
+  // avaliações
+  const [slug, outro] = fs.readdirSync(raiz + '/ad').filter(d => d !== 'index.html');
+  const nota = { ad: slug, nota: '5', nome: 'Bia <b>', texto: '<img src=x onerror=alert(1)>\nÓtimo', contato: '61 90000-0000', site: '' };
+  const avalia = async (o, origin = H) => { const r = await fetch(H + '/avaliar/', { method: 'POST', body: fd({ ...nota, ...o }), headers: { origin } }); return [r.status, await r.json()]; };
+  const vePublicas = async (q = '') => (await fetch(H + '/avaliar/' + q)).json();
+  assert.deepEqual(await vePublicas(), {});
+  assert.equal((await avalia({}, 'https://outro.com'))[0], 403);
+  for (const o of [{ nota: '6' }, { nota: '0' }, { nota: '5.5' }, { nome: ' ' }, { site: 'robô' }, { texto: 'x'.repeat(1501) }]) assert.equal((await avalia(o))[0], 422, JSON.stringify(o).slice(0, 40));
+  for (const ad of ['nao-existe', '../aprovar', '']) assert.equal((await avalia({ ad }))[0], 404);
+  assert.equal((await avalia())[0], 200);
+  assert.equal((await avalia({ nota: '4', texto: '' }))[0], 200);
+  assert.equal((await avalia())[0], 429, 'a mesma conexão não repete sem fim');
+  assert.equal((await avalia({ ad: outro, nota: '1' }))[0], 200);
+  assert.deepEqual([await vePublicas(), await vePublicas('?ad=' + slug)], [{}, []], 'nada aparece sem aprovação');
+  const decide = (acao, id, mais) => painel('/aprovar/', { acao, id, csrf, ...mais });
+  const guardadas = () => fs.readdirSync(priv + '/avaliacoes').filter(f => f !== 'publicas.json').map(f => ({ id: f.slice(0, -5), ...JSON.parse(fs.readFileSync(`${priv}/avaliacoes/${f}`)) }));
+  html = (await painel())[1].toString();
+  assert.match(html, /mesma conexão/); assert.doesNotMatch(html, /<img src=x|Bia <b>/);
+  for (const a of guardadas().filter(a => a.ad === slug)) assert.equal((await decide('publicar-avaliacao', a.id))[0], 303);
+  assert.equal((await painel('/aprovar/', { acao: 'publicar-avaliacao', id: guardadas()[0].id, csrf: 'x' }))[0], 403);
+  assert.equal((await decide('publicar-avaliacao', '../../senha'))[0], 404);
+  assert.deepEqual(await vePublicas(), { [slug]: [4.5, 2] });
+  const lista = await vePublicas('?ad=' + slug);
+  assert.deepEqual(Object.keys(lista[0]).sort(), ['data', 'nome', 'nota', 'texto'], 'contato e conexão não saem');
+  assert.ok(guardadas().filter(a => a.ad === slug).every(a => !a.contato), 'contato apagado ao publicar');
+  const cinco = guardadas().find(a => a.nota === 5);
+  assert.equal((await decide('apagar-avaliacao', cinco.id))[0], 422, 'pede certeza');
+  assert.equal((await decide('apagar-avaliacao', cinco.id, { certeza: 'sim' }))[0], 303);
+  assert.deepEqual(await vePublicas(), { [slug]: [4, 1] });
+  const semSessao = ck; ck = '';
+  assert.equal((await decide('apagar-avaliacao', guardadas()[0].id, { certeza: 'sim' }))[0], 200, 'sem senha só vê a entrada');
+  assert.equal(guardadas().length, 2); ck = semSessao;
+
   // apagar e travas
   assert.equal((await painel('/aprovar/', { acao: 'apagar', id, csrf }))[0], 422, 'pede certeza');
   assert.equal((await painel('/aprovar/', { acao: 'apagar', id, csrf, certeza: 'sim' }))[0], 303);
@@ -84,5 +117,5 @@ try {
   assert.match(r[1].toString(), /Muitas tentativas/);
   for (let i = 0; i < 9; i++) r = await envia(bom);
   assert.equal(r[0], 429);
-  console.log('Formulário e painel: tudo certo.');
+  console.log('Formulário, avaliações e área administrativa: tudo certo.');
 } finally { php.kill(); fs.rmSync(T, { recursive: true, force: true }); }

@@ -2,22 +2,12 @@
 // Recebe o formulário "Como anunciar aqui": cria o envio, recebe os arquivos um a um e conclui.
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Robots-Tag: noindex');
-
-function responde(array $r, int $http = 200): never { http_response_code($http); echo json_encode($r, JSON_UNESCAPED_UNICODE); exit; }
 
 function criar(): array {
   if (($_POST['site'] ?? '') !== '') throw new Recusado('Não foi possível enviar.'); // campo invisível, só robô preenche
   $c = [];
   foreach (CAMPOS as $n => [$rotulo, $max, $obrig]) {
-    $v = $_POST[$n] ?? '';
-    if (!is_string($v) || !mb_check_encoding($v, 'UTF-8')) throw new Recusado("Confira o campo $rotulo.");
-    $v = trim(str_replace("\r\n", "\n", preg_replace('/[^\P{C}\n\r\t\x{200D}]/u', '', $v)));
-    if (!in_array($n, ['descricao', 'horario'], true)) $v = preg_replace('/\s+/u', ' ', $v);
-    if ($obrig && $v === '') throw new Recusado("Preencha o campo $rotulo.");
-    if (mb_strlen($v) > $max) throw new Recusado("O campo $rotulo aceita até $max caracteres.");
+    $v = limpa($n, $rotulo, $max, $obrig, in_array($n, ['descricao', 'horario'], true));
     if ($v !== '') $c[$n] = $v;
   }
   if (strlen(preg_replace('/\D/', '', $c['whatsapp'])) < 8) throw new Recusado('Confira o número de celular/WhatsApp, com DDD.');
@@ -78,28 +68,18 @@ function concluir(string $id): array {
     salvar(pasta($id), $e);
     return $e;
   });
-  $email = (require __DIR__ . '/config.php')['email'];
-  $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
-  if ($email !== '') @mail($email, '=?UTF-8?B?' . base64_encode('RecomendoJB: novo pedido de anúncio') . '?=',
-    "Chegou um pedido de anúncio: {$e['campos']['titulo']}\n\nVeja e decida em https://$host/aprovar/\n",
-    ['From' => 'RecomendoJB <nao-responda@' . preg_replace('/^www\./', '', $host) . '>', 'Content-Type' => 'text/plain; charset=UTF-8']);
+  avisar('novo pedido de anúncio', "Chegou um pedido de anúncio: {$e['campos']['titulo']}");
   return ['ok' => true];
 }
 
-try {
-  if ($_SERVER['REQUEST_METHOD'] !== 'POST') responde(['erro' => 'Use o formulário em /sobre-este-site/.'], 405);
-  if (!mesmaOrigem()) responde(['erro' => 'Envie pelo formulário do site.'], 403);
-  if (!$_POST) responde(['erro' => 'Arquivo grande demais.'], 413); // o PHP descarta tudo quando passa do limite
+atende(function () {
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new Recusado('Use o formulário em /sobre-este-site/.', 405);
+  soDoSite();
   $id = is_string($_POST['id'] ?? null) ? $_POST['id'] : '';
-  responde(match ($_POST['acao'] ?? '') {
+  return match ($_POST['acao'] ?? '') {
     'criar' => criar(),
     'arquivo' => arquivo($id),
     'concluir' => concluir($id),
     default => throw new Recusado('Pedido inválido.'),
-  });
-} catch (Recusado $x) {
-  responde(['erro' => $x->getMessage()], $x->getCode() ?: 422);
-} catch (Throwable $x) {
-  error_log('RecomendoJB envio: ' . $x->getMessage());
-  responde(['erro' => 'Não foi possível guardar o envio agora. Tente mais tarde.'], 500);
-}
+  };
+});
