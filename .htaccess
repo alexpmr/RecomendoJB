@@ -2,6 +2,8 @@ Options -Indexes
 ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# arquivos internos do formulário e das avaliações
+RewriteRule (^|/)(\.user\.ini|lib\.php|config\.php)$ - [F,L]
 # Endereços do WordPress antigo
 RewriteRule ^wp-content/uploads/(.+?)(-\d+x\d+)?\.(jpe?g|png|webp)$ /media/$1.webp [R=301,L,NC]
 RewriteRule ^wp-content/uploads/(.+\.(mp4|pdf))$ /media/$1 [R=301,L,NC]
@@ -12,6 +14,11 @@ RewriteRule ^(author/.*|blog|chatbot|login|register|dashboard)/?$ / [R=301,L]
 RewriteRule ^create-listing/?$ /sobre-este-site/ [R=301,L]
 </IfModule>
 <IfModule mod_headers.c>
+<FilesMatch "\.(html|css|js|json|xml|txt)$">
+Header set X-Content-Type-Options "nosniff"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+</FilesMatch>
 <FilesMatch "\.(webp|png|mp4|woff2)$">
 Header set Cache-Control "public, max-age=2592000"
 </FilesMatch>

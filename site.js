@@ -7,7 +7,7 @@ if (lista && ['s', 'location', 'cat'].some(k => q.get(k))) {
   const f = $('.busca');
   for (const k of ['s', 'location', 'cat']) f.elements[k].value = q.get(k) || '';
   const palavras = norm(q.get('s') || '').split(/\s+/).filter(Boolean)
-    .map(p => p.length > 5 ? p.replace(/(as|os|a|o|s)$/, '') : p); // veterinária também acha veterinário
+    .map(p => p.length > 5 ? p.replace(/(as|os|a|o|s)$/, '') : p.length > 4 ? p.replace(/s$/, '') : p); // veterinária também acha veterinário; bolos, bolo
   const local = norm(q.get('location') || '').split(/[\s,]+/).filter(Boolean);
   const cat = q.get('cat') || '';
   fetch('/busca.json').then(r => r.json()).then(ads => {
