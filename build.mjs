@@ -78,11 +78,16 @@ function tamanho(f) { // largura e altura de um .webp
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
 const LOGO = tamanho('public/img/logo.webp');
+// prévia do link no WhatsApp: com o logo inteiro no centro, nenhum recorte corta o nome
+function imagemSocial(img) {
+  const [l, a] = img ? tamanho('public' + decodeURI(img)) : [1200, 630];
+  return `<meta property="og:image" content="${SITE}${esc(img || '/img/compartilhar.jpg')}"><meta property="og:image:width" content="${l}"><meta property="og:image:height" content="${a}">`;
+}
 const NAV = [['/#categorias', 'Categorias'], ['/ad/', 'Todos os anúncios'], ['/sobre-este-site/', 'Como anunciar aqui']];
 const opcoes = sel => '<option value="">Todas as categorias</option>' + cats.map(c =>
   `<option value="${c.slug}"${c.slug === sel ? ' selected' : ''}>${c.slug.includes('/') ? '&nbsp;&nbsp;&nbsp;' : ''}${esc(c.nome)}</option>`).join('');
 
-function layout({ antes = '', titulo, descricao = LEMA, url, corpo, img = '/img/logo.webp', cat, ld, noindex }) {
+function layout({ antes = '', titulo, descricao = LEMA, url, corpo, img, cat, ld, noindex }) {
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -93,7 +98,7 @@ function layout({ antes = '', titulo, descricao = LEMA, url, corpo, img = '/img/
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">`}
 <meta property="og:site_name" content="RecomendoJB"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="${esc(titulo || 'RecomendoJB')}"><meta property="og:description" content="${esc(descricao)}">
-<meta property="og:url" content="${SITE}${url}"><meta property="og:image" content="${SITE}${esc(img)}">
+<meta property="og:url" content="${SITE}${url}">${imagemSocial(img)}
 <meta name="theme-color" content="#ff8736">
 <link rel="icon" href="/img/icone.png"><link rel="preload" href="/img/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
