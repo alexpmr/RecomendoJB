@@ -15,7 +15,7 @@ Texto: o primeiro parágrafo diz o que a empresa faz (é o resumo nas listagens)
 Preços: `<ul class="precos"><li><span>Item<small>detalhe</small></span><strong>R$ 10,00</strong></li></ul>`. Fotos com legenda: `<div class="legendas"><figure><img ...><figcaption>...</figcaption></figure></div>`. Cardápios em imagem, sob o título "Cardápio e preços", aparecem inteiros.
 
 Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
-Não mude os endereços `/ad/.../` e `/cat/.../`: são os mesmos do site antigo e o Google já os conhece.
+O endereço do anúncio é `/categoria/nome/`: a última parte da primeira categoria e o nome do arquivo. O build redireciona `/ad/nome/` (site antigo) e a categoria anterior para ele. Não mude o nome de um arquivo publicado nem os endereços `/cat/.../`: o Google já os conhece.
 
 ## Anúncio vindo do formulário
 O Alex cola "Publique este anúncio aprovado: <link>". Baixe o zip numa pasta nova fora do repositório (`dados.json` com os campos, mais logo, fotos e vídeos), confira o conteúdo e siga os passos de "Novo anúncio".

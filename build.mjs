@@ -36,9 +36,18 @@ for (const a of ads) {
   for (const [, u] of `src="${a.capa || ''}" ${a.corpo}`.matchAll(/(?:src|href)="(\/media\/[^"]+)"/g))
     if (!fs.existsSync('public' + decodeURI(u))) erros.push(`${a.slug}: arquivo não encontrado ${u}`);
 }
+const pastas = cats.map(c => c.slug.split('/').pop());
+pastas.forEach((p, i) => {
+  if (pastas.indexOf(p) !== i) erros.push(`categorias.json: "${p}" aparece em duas categorias, e o endereço dos anúncios ficaria ambíguo`);
+  if (fs.existsSync('public/' + p) || ['ad', 'cat', 'tag', 'author', 'sobre-este-site', 'anuncios-mais-recentes', 'categories', 'blog', 'create-listing', 'chatbot'].includes(p)) erros.push(`categorias.json: "${p}" é um nome reservado do site`);
+});
+for (const a of ads) if (!/^[a-z0-9-]+$/.test(a.slug)) erros.push(`${a.slug}: use só letras minúsculas sem acento, números e hífen no nome do arquivo`);
 if (erros.length) { console.error('Corrija antes de publicar:\n- ' + erros.join('\n- ')); process.exit(1); }
 ads.sort((a, b) => b.data.localeCompare(a.data) || (b.id ?? 1e9) - (a.id ?? 1e9) || a.slug.localeCompare(b.slug));
 
+// endereço do anúncio: /categoria-principal/nome/, só com a última parte da categoria
+const pastaCat = c => c.split('/').pop();
+const urlAd = a => `/${pastaCat(a.categorias[0])}/${a.slug}/`;
 const naCat = s => ads.filter(a => a.categorias.some(c => c === s || c.startsWith(s + '/')));
 const pais = cats.filter(c => !c.slug.includes('/'));
 const filhas = p => cats.filter(c => c.slug.startsWith(p + '/'));
@@ -143,7 +152,7 @@ function capa(a, alt = '') {
   const c = catPor[a.categorias[0]];
   return `<div class="capa arte" aria-hidden="true">${icone(c.icone ? c : catPor[c.slug.split('/')[0]])}<span>${esc(c.nome)}</span></div>`;
 }
-const card = a => `<article class="card" data-slug="${a.slug}"><a href="/ad/${a.slug}/">
+const card = a => `<article class="card" data-slug="${a.slug}"><a href="${urlAd(a)}">
 ${capa(a)}
 <div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3><p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
@@ -178,7 +187,7 @@ const comentario = c => `<li><p class="quem">${avatar(c.autor)}<strong>${esc(c.a
 const conta = l => l.reduce((n, c) => n + 1 + conta(c.respostas || []), 0);
 
 function paginaAnuncio(a) {
-  const url = `/ad/${a.slug}/`, tels = telefones(a.whatsapp), c0 = a.categorias[0], pai = c0.split('/')[0];
+  const url = urlAd(a), tels = telefones(a.whatsapp), c0 = a.categorias[0], pai = c0.split('/')[0];
   const ender = [a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(', ');
   const local = [...new Set([a.bairro, a.cidade].filter(Boolean))].join(', ');
   const ig = a.instagram && instagram(a.instagram), com = a.comentarios || [];
@@ -271,7 +280,7 @@ function grava(url, html, mapa = true) {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync('public', OUT, { recursive: true });
 if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválido em content/site.json');
-fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}'];\n`);
+fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}]];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
 
 grava('/', layout({ url: '/', antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
@@ -282,10 +291,16 @@ for (const c of cats) {
   grava(`/cat/${c.slug}/`, layout({ titulo: c.nome, descricao: `${c.nome} no Jardim Botânico, em Brasília: ${l.length} ${l.length === 1 ? 'indicação' : 'indicações'} de moradores.`, url: `/cat/${c.slug}/`, cat: c.slug,
     corpo: `${trilha([...(pai !== c.slug ? [[catPor[pai].nome, `/cat/${pai}/`]] : []), [c.nome]])}<section class="bloco"><h1>${esc(c.nome)} (${l.length})</h1>${f.length ? `<p class="fichas">${f.map(x => `<a href="/cat/${x.slug}/">${esc(x.nome)} <b>${naCat(x.slug).length}</b></a>`).join('')}</p>` : ''}${grade(l)}</section>` }));
 }
-for (const a of ads) grava(`/ad/${a.slug}/`, paginaAnuncio(a));
+for (const a of ads) grava(urlAd(a), paginaAnuncio(a));
 for (const p of paginas) grava(`/${p.slug}/`, layout({ titulo: p.titulo, descricao: p.descricao, url: `/${p.slug}/`,
   corpo: `${trilha([[p.titulo]])}<article class="caixa texto estreita"><h1>${esc(p.titulo)}</h1>${p.corpo.replace('{{email}}', EMAIL ? `, no e-mail <a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a>` : '').replace('{{formulario}}', formulario)}</article>` }));
 
+// /ad/nome/ (endereço antigo) ou outra categoria no lugar da atual levam ao endereço novo; /categoria/ sozinha leva à lista dela
+fs.appendFileSync(`${OUT}/.htaccess`, `<IfModule mod_rewrite.c>
+${ads.map(a => `RewriteRule ^(?!${pastaCat(a.categorias[0])}/|cat/)[a-z0-9-]+/${a.slug}/?$ ${urlAd(a)} [R=301,L]`).join('\n')}
+${cats.map(c => `RewriteRule ^${pastaCat(c.slug)}/?$ /cat/${c.slug}/ [R=301,L]`).join('\n')}
+</IfModule>
+`);
 // endereços antigos do WordPress
 const redir = { '/anuncios-mais-recentes/': '/ad/', '/categories/': '/#categorias', '/blog/': '/', '/create-listing/': '/sobre-este-site/', '/chatbot/': '/' };
 for (const [de, para] of Object.entries(redir)) grava(de, `<!doctype html><meta charset="utf-8"><title>RecomendoJB</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${para}"><a href="${para}">Continuar</a>`, false);
