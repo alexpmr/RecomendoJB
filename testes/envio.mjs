@@ -51,6 +51,21 @@ try {
 
   // painel
   assert.match((await painel())[1].toString(), /Falta criar a senha/);
+  // cadastro da senha pelo link de uso único
+  const cod = 'c'.repeat(32), cadastro = (o, c = cod) => painel('/aprovar/?codigo=' + c, o), nova = s => ({ nova: s, repete: s });
+  assert.equal((await cadastro())[0], 404, 'sem codigo.txt não há cadastro');
+  fs.writeFileSync(priv + '/codigo.txt', cod + '\n');
+  assert.equal((await cadastro(nova('senha-do-invasor'), 'x'.repeat(32)))[0], 404);
+  assert.match((await cadastro())[1].toString(), /Crie sua senha/);
+  assert.equal((await cadastro(nova('curta')))[0], 422);
+  assert.equal((await cadastro({ nova: 'senha-do-link-1', repete: 'outra-senha-22' }))[0], 422);
+  assert.equal((await cadastro(nova('senha-do-link-1')))[0], 303);
+  assert.ok(!fs.existsSync(priv + '/codigo.txt'));
+  assert.equal((await cadastro(nova('senha-do-invasor')))[0], 404, 'o link vale uma vez');
+  assert.equal((await painel('/aprovar/', { senha: 'senha-do-link-1' }))[0], 303); ck = '';
+  fs.writeFileSync(priv + '/codigo.txt', cod); fs.utimesSync(priv + '/codigo.txt', 1, 1);
+  assert.equal((await cadastro())[0], 404, 'link vencido'); fs.rmSync(priv + '/codigo.txt');
+  // troca pelo arquivo senha.txt
   fs.writeFileSync(priv + '/senha.txt', 'senha-de-teste-123\n');
   assert.match((await painel())[1].toString(), /Entrar/);
   assert.ok(!fs.existsSync(priv + '/senha.txt') && !fs.readFileSync(priv + '/senha.hash', 'utf8').includes('teste'));
@@ -117,7 +132,12 @@ try {
       if (l === 'DATA') { dados = true; c.write('354 manda\r\n'); }
       else c.write(/^EHLO/.test(l) ? '250-x\r\n250 AUTH LOGIN\r\n' : l === 'AUTH LOGIN' || l === Buffer.from('site@exemplo.com').toString('base64') ? '334 x\r\n' : l === Buffer.from('segredo 1').toString('base64') ? (recusa ? '535 não\r\n' : '235 ok\r\n') : '250 ok\r\n'); } }); });
   await new Promise(r => smtp.listen(8378, '127.0.0.1', r));
-  fs.writeFileSync(priv + '/email.txt', 'site@exemplo.com\r\nsegredo 1\r\n');
+  const guarda = () => decide('guardar-caixa', '', { caixa: 'site@exemplo.com', 'senha-caixa': 'segredo 1' });
+  recusa = true; await guarda();
+  assert.match((await painel())[1].toString(), /O teste não saiu/);
+  assert.ok(!fs.existsSync(priv + '/email.txt'), 'senha errada não fica guardada');
+  recusa = false; assert.equal((await guarda())[0], 303);
+  assert.equal(fs.statSync(priv + '/email.txt').mode & 0o77, 0);
   assert.equal((await decide('testar-aviso', ''))[0], 303);
   assert.match((await painel())[1].toString(), /O teste foi enviado/);
   assert.ok(caixa.includes('MAIL FROM:<site@exemplo.com>') && caixa.includes('From: RecomendoJB <site@exemplo.com>'));

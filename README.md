@@ -7,7 +7,7 @@ Site de indicações do Jardim Botânico (Brasília). Páginas prontas em HTML, 
 - `content/paginas/`: páginas avulsas, como "Como anunciar aqui".
 - `content/site.json`: endereço, lema e e-mail de contato. Com o e-mail vazio, o link de reportar problema e o aviso de novo pedido ficam desligados.
 - `content/categorias.json`: nome e ícone de cada categoria. O campo opcional `busca` tem outras palavras que devem encontrá-la (ex.: "eletricista" em Elétrica).
-- Avisos por e-mail: saem pela caixa de e-mail do domínio. Na pasta privada `recomendojb-envios`, o arquivo `email.txt` tem o endereço da caixa na primeira linha e a senha dela na segunda. O botão "Enviar e-mail de teste" fica no fim de `/aprovar/`. Essa senha nunca entra no Git.
+- Avisos por e-mail: saem pela caixa de e-mail cadastrada no fim de `/aprovar/` (da Hostinger, ou do Gmail com senha de app). Ela só é guardada se o e-mail de teste sair, em `recomendojb-envios/email.txt`, fora do Git.
 - `public/media/`: fotos, vídeos e PDFs.
 - `src/`: visual (`style.css`), busca e galeria (`site.js`) e ícones.
 
@@ -27,7 +27,7 @@ No painel da Hostinger: Websites → Manage site → Advanced → Git → Connec
 
 O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedidos ficam na pasta privada `recomendojb-envios`, criada ao lado de `public_html`: fora da área pública, do Git e do que a Hostinger apaga ao publicar.
 
-1. **Senha do painel:** depois da primeira publicação, abra `/aprovar/` uma vez para criar a pasta privada. No gerenciador de arquivos da Hostinger, crie nela um arquivo `senha.txt` com a senha (10 caracteres ou mais) e recarregue `/aprovar/`. O arquivo é apagado e só fica o hash. Para trocar a senha, repita.
+1. **Senha do painel:** depois da primeira publicação, abra `/aprovar/` uma vez para criar a pasta privada. No gerenciador de arquivos da Hostinger, crie nela um arquivo `codigo.txt` com um código de 20 letras e números ou mais e abra `/aprovar/?codigo=O-CODIGO`: a página pede a senha nova. O link vale 24 horas e uma vez. Também dá para criar `senha.txt` com a própria senha (10 caracteres ou mais) e recarregar `/aprovar/`. Os dois arquivos são apagados e só fica o hash. Para trocar a senha, repita.
 2. **Decisão:** em `/aprovar/`, "Aprovar" gera uma frase com um link privado, válido por 7 dias, para colar na conversa com o Claude. "Recusar e apagar" elimina dados e arquivos.
 3. **Limpeza:** envios abandonados somem em 1 dia e aprovados em 90 dias.
 
