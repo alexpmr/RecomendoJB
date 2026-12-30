@@ -255,7 +255,7 @@ const avaliar = a => `<div class="chama" id="avaliar"><p><strong>Seja o primeiro
 const campo = (nome, rotulo, attrs = '', dica = '') => `<label>${rotulo}${/required/.test(attrs) ? '' : ' <small>(opcional)</small>'}${dica ? `<small class="dica">${dica}</small>` : ''}<input name="${nome}" ${attrs}></label>`;
 const formulario = () => `<form class="pedido" id="pedido" novalidate>
 <h2>Peça a divulgação do seu serviço</h2>
-<p class="aviso"><strong>O envio não garante a publicação.</strong> A decisão é do Alex, que administra o site e leva em conta a opinião dos moradores que já receberam o seu serviço.</p>
+<p class="aviso"><strong>O pedido é gratuito, mas o envio não garante a publicação.</strong> A decisão é do Alex, que administra o site e leva em conta a opinião dos moradores que já receberam o seu serviço.</p>
 <fieldset><legend>Seu anúncio</legend>
 ${campo('titulo', 'Título do anúncio', 'required maxlength="100"', 'Seu nome ou o nome da empresa')}
 <label>Descrição<small class="dica">O que você faz, há quanto tempo e o que oferece</small><textarea name="descricao" rows="6" required maxlength="4000"></textarea></label>

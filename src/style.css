@@ -207,3 +207,4 @@ body:has(.fixo) .rodape{padding-bottom:5.5rem}
 .selo::before{content:"";flex:none;width:.55em;height:.95em;margin:0 .15em .2em .2em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(40deg)}
 .selo a{color:inherit}
 .quem .selo{margin:0;font-size:.85rem}
+.gratis{border-left:5px solid var(--laranja);margin-bottom:1.5rem}.gratis h2{margin:0 0 .4rem}
