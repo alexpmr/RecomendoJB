@@ -191,6 +191,31 @@ ${zap[0] ? `<div class="fixo">${zap[0]}</div>` : ''}`;
   return layout({ titulo: a.titulo, descricao: corta(texto(a.corpo), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
 }
 
+// ---------- formulário "Como anunciar aqui" ----------
+const campo = (nome, rotulo, attrs = '', dica = '') => `<label>${rotulo}${/required/.test(attrs) ? '' : ' <small>(opcional)</small>'}${dica ? `<small class="dica">${dica}</small>` : ''}<input name="${nome}" ${attrs}></label>`;
+const formulario = () => `<form class="pedido" id="pedido" novalidate>
+<h2>Peça a divulgação do seu serviço</h2>
+<p class="aviso"><strong>O envio não garante a publicação.</strong> A decisão é do Alex, que administra o site e leva em conta a opinião dos moradores que já receberam o seu serviço.</p>
+<fieldset><legend>Seu anúncio</legend>
+${campo('titulo', 'Título do anúncio', 'required maxlength="100"', 'Seu nome ou o nome da empresa')}
+<label>Descrição<small class="dica">O que você faz, há quanto tempo e o que oferece</small><textarea name="descricao" rows="6" required maxlength="4000"></textarea></label>
+${campo('whatsapp', 'Celular/WhatsApp', 'required maxlength="60" type="tel" autocomplete="tel" placeholder="(61) 90000-0000"')}
+<label>Horário de funcionamento <small>(opcional)</small><textarea name="horario" rows="2" maxlength="500"></textarea></label></fieldset>
+<fieldset><legend>Onde fica</legend>
+${campo('endereco', 'Endereço', 'maxlength="200" autocomplete="street-address"', 'Será público no anúncio. Deixe em branco se não quiser mostrar')}
+<div class="par">${campo('bairro', 'Bairro', 'maxlength="80"')}${campo('cidade', 'Cidade', 'maxlength="80" value="Brasília"')}${campo('cep', 'CEP', 'maxlength="10" inputmode="numeric" autocomplete="postal-code"')}${campo('estado', 'Estado', 'maxlength="40" value="Distrito Federal"')}</div>
+${campo('mapa', 'Localização', 'maxlength="500" type="url" placeholder="https://maps.app.goo.gl/..."', 'Link do Google Maps, por exemplo')}</fieldset>
+<fieldset><legend>Redes sociais</legend><div class="par">${campo('instagram', 'Instagram', 'maxlength="200" placeholder="@seuperfil"')}${campo('facebook', 'Facebook', 'maxlength="200"')}</div></fieldset>
+<fieldset><legend>Imagens</legend>
+<label>Logo ou foto principal <small>(opcional)</small><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+<label>Fotos e vídeos dos produtos e serviços <small>(opcional)</small><small class="dica">Até 12 fotos de 15 MB e 3 vídeos de 80 MB</small><input type="file" name="midias" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"></label></fieldset>
+<label class="marca"><input type="checkbox" name="aceite" value="sim" required> <span>Autorizo a publicação destes dados e imagens no RecomendoJB, se o pedido for aprovado, e confirmo que posso usá-los.</span></label>
+<p><small>Só o Alex vê o pedido antes da publicação. Pedidos recusados são apagados.${EMAIL ? ` Para corrigir ou remover seus dados, escreva para ${esc(EMAIL)}.` : ''}</small></p>
+<div class="armadilha" aria-hidden="true"><label>Não preencha <input name="site" tabindex="-1" autocomplete="off"></label></div>
+<button class="botao">Enviar para avaliação</button>
+<p class="estado" role="status"></p><noscript><p class="aviso">Ative o JavaScript do navegador para enviar o formulário.</p></noscript>
+</form>`;
+
 // ---------- gravação ----------
 const urls = [];
 function grava(url, html, mapa = true) {
@@ -201,6 +226,8 @@ function grava(url, html, mapa = true) {
 }
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync('public', OUT, { recursive: true });
+if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválido em content/site.json');
+fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}'];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
 
 grava('/', layout({ url: '/', antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
@@ -213,7 +240,7 @@ for (const c of cats) {
 }
 for (const a of ads) grava(`/ad/${a.slug}/`, paginaAnuncio(a));
 for (const p of paginas) grava(`/${p.slug}/`, layout({ titulo: p.titulo, descricao: p.descricao, url: `/${p.slug}/`,
-  corpo: `${trilha([[p.titulo]])}<article class="caixa texto estreita"><h1>${esc(p.titulo)}</h1>${p.corpo.replace('{{email}}', EMAIL ? `, no e-mail <a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a>` : '')}</article>` }));
+  corpo: `${trilha([[p.titulo]])}<article class="caixa texto estreita"><h1>${esc(p.titulo)}</h1>${p.corpo.replace('{{email}}', EMAIL ? `, no e-mail <a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a>` : '').replace('{{formulario}}', formulario)}</article>` }));
 
 // endereços antigos do WordPress
 const redir = { '/anuncios-mais-recentes/': '/ad/', '/categories/': '/#categorias', '/blog/': '/', '/create-listing/': '/sobre-este-site/', '/chatbot/': '/' };
@@ -223,5 +250,5 @@ grava('/busca.json', JSON.stringify(ads.map(a => ({ s: a.slug, c: a.categorias,
   t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c.split('/')[0]].nome]), ...(a.tags || []), texto(a.corpo)].join(' ')),
   l: norm([a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(' ')) }))), false);
 grava('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}</urlset>\n`, false);
-grava('/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, false);
+grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nSitemap: ${SITE}/sitemap.xml\n`, false);
 console.log(`Pronto: ${ads.length} anúncios, ${cats.length} categorias, ${urls.length} páginas em ${OUT}/`);
