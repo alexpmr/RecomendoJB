@@ -4,6 +4,7 @@
 declare(strict_types=1);
 date_default_timezone_set('America/Sao_Paulo');
 ini_set('display_errors', '0');
+header_remove('X-Powered-By');
 
 const CAMPOS = [ // nome => [rótulo, tamanho máximo, obrigatório]
   'titulo' => ['Título do anúncio', 100, true],
@@ -169,11 +170,44 @@ function soDoSite(): void {
 }
 /** Endereço atual do anúncio no site, ou null se ele não existe (a lista vem do build). */
 function enderecoAnuncio(string $slug): ?string { return (require __DIR__ . '/config.php')['anuncios'][$slug] ?? null; }
-function avisar(string $assunto, string $texto): void {
-  $email = (require __DIR__ . '/config.php')['email'];
-  $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
-  if ($email !== '') @mail($email, '=?UTF-8?B?' . base64_encode("RecomendoJB: $assunto") . '?=', "$texto\n\nVeja e decida em https://$host/aprovar/\n",
-    ['From' => 'RecomendoJB <nao-responda@' . preg_replace('/^www\./', '', $host) . '>', 'Content-Type' => 'text/plain; charset=UTF-8']);
+/** Manda pela caixa de e-mail do próprio domínio. Lança exceção se o servidor recusar algum passo. */
+function smtp(string $caixa, string $senha, string $para, string $msg): void {
+  $s = @stream_socket_client(getenv('RJB_SMTP') ?: 'ssl://smtp.hostinger.com:465', $n, $erro, 8) ?: throw new RuntimeException("sem conexão com o servidor de e-mail: $erro");
+  stream_set_timeout($s, 8);
+  $diz = function (?string $cmd, int $espera, string $passo) use ($s): void {
+    if ($cmd !== null) fwrite($s, "$cmd\r\n");
+    do $l = (string) fgets($s, 1024); while (preg_match('/^\d{3}-/', $l));
+    if ((int) $l !== $espera) throw new RuntimeException("o servidor de e-mail recusou ($passo): " . trim($l));
+  };
+  $diz(null, 220, 'conexão'); $diz('EHLO recomendojb.com.br', 250, 'apresentação'); $diz('AUTH LOGIN', 334, 'login');
+  $diz(base64_encode($caixa), 334, 'login'); $diz(base64_encode($senha), 235, 'endereço ou senha da caixa');
+  $diz("MAIL FROM:<$caixa>", 250, 'remetente'); $diz("RCPT TO:<$para>", 250, 'destinatário');
+  $diz('DATA', 354, 'mensagem'); $diz("$msg\r\n.", 250, 'mensagem');
+  fwrite($s, "QUIT\r\n"); fclose($s);
+}
+/** Caixa que manda os avisos: email.txt na pasta privada, com o endereço na 1ª linha e a senha dele na 2ª. */
+function caixaAviso(): ?array {
+  $f = base() . '/email.txt';
+  if (!is_file($f)) return null;
+  @chmod($f, 0600);
+  $l = array_map('trim', file($f));
+  return filter_var($l[0] ?? '', FILTER_VALIDATE_EMAIL) && ($l[1] ?? '') !== '' ? [$l[0], $l[1]] : throw new RuntimeException('email.txt precisa ter o endereço na 1ª linha e a senha na 2ª');
+}
+/** Avisa o Alex por e-mail. Falha no aviso nunca atrapalha quem enviou: devolve o erro, ou null se deu certo. */
+function avisar(string $assunto, string $texto): ?string {
+  try {
+    $para = (require __DIR__ . '/config.php')['email'];
+    if ($para === '') return 'nenhum e-mail configurado no site';
+    $host = preg_replace('/[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '');
+    $assunto = '=?UTF-8?B?' . base64_encode("RecomendoJB: $assunto") . '?=';
+    $corpo = chunk_split(base64_encode("$texto\n\nVeja e decida em https://$host/aprovar/\n"));
+    $caixa = caixaAviso();
+    $h = ['From' => 'RecomendoJB <' . ($caixa[0] ?? 'nao-responda@' . preg_replace('/^www\./', '', $host)) . '>', 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
+    if (!$caixa) return @mail($para, $assunto, $corpo, $h) ? null : 'a hospedagem recusou o envio';
+    $h += ['To' => $para, 'Subject' => $assunto, 'Date' => date(DATE_RFC2822), 'Message-ID' => '<' . bin2hex(random_bytes(12)) . strrchr($caixa[0], '@') . '>'];
+    smtp($caixa[0], $caixa[1], $para, implode('', array_map(fn($k, $v) => "$k: $v\r\n", array_keys($h), $h)) . "\r\n" . trim($corpo));
+    return null;
+  } catch (Throwable $x) { error_log('RecomendoJB aviso: ' . $x->getMessage()); return $x->getMessage(); }
 }
 function atende(callable $f): never {
   header('Content-Type: application/json; charset=utf-8');

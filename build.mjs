@@ -100,13 +100,13 @@ const NAV = [['/#categorias', 'Categorias'], ['/ad/', 'Todos os anúncios'], ['/
 const opcoes = sel => '<option value="">Todas as categorias</option>' + cats.map(c =>
   `<option value="${c.slug}"${c.slug === sel ? ' selected' : ''}>${c.slug.includes('/') ? '&nbsp;&nbsp;&nbsp;' : ''}${esc(c.nome)}</option>`).join('');
 
-function layout({ antes = '', titulo, descricao = LEMA, url, corpo, img, cat, ld, noindex }) {
+function layout({ antes = '', titulo, aba = titulo ? `${titulo} | RecomendoJB` : 'RecomendoJB: empresas indicadas no Jardim Botânico', descricao = LEMA, url, corpo, img, cat, ld, noindex }) {
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(titulo ? `${titulo} | RecomendoJB` : `RecomendoJB: ${LEMA}`)}</title>
+<title>${esc(aba)}</title>
 <meta name="description" content="${esc(descricao)}">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">`}
 <meta property="og:site_name" content="RecomendoJB"><meta property="og:locale" content="pt_BR">
@@ -120,7 +120,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo">
-<a class="logo larg" href="/"><picture><source media="(max-width:640px)" srcset="/img/topo-celular.webp" width="${LOGO_CEL[0]}" height="${LOGO_CEL[1]}"><img src="/img/topo.webp" width="${LOGO[0]}" height="${LOGO[1]}" alt="RecomendoJB. ${LEMA}"></picture></a>
+<a class="logo larg" href="/"><picture><source media="(max-width:640px)" srcset="/img/topo-celular.webp" width="${LOGO_CEL[0]}" height="${LOGO_CEL[1]}"><img src="/img/topo.webp" fetchpriority="high" width="${LOGO[0]}" height="${LOGO[1]}" alt="RecomendoJB. ${LEMA}"></picture></a>
 <nav aria-label="Principal"><div class="larg">${NAV.map(([h, n]) => `<a href="${h}"${h === url ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div></nav>
 </header>
 ${antes}
@@ -226,7 +226,9 @@ ${outros.length ? `<section class="bloco"><h2>Veja também</h2>${grade(outros)}<
 ${zap[0] ? `<div class="fixo">${zap[0]}</div>` : ''}`;
   const ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: a.titulo, url: SITE + url, ...(a.capa && { image: SITE + a.capa }), ...(tels[0] && { telephone: '+55' + tels[0] }),
     address: { '@type': 'PostalAddress', streetAddress: a.endereco, addressLocality: a.cidade, addressRegion: a.estado, postalCode: a.cep, addressCountry: 'BR' } };
-  return layout({ titulo: a.titulo, descricao: corta(resumo(a), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
+  // na aba e no Google: a categoria distingue nomes iguais, e resumo curto demais ganha contexto
+  const r = resumo(a), cat = catPor[c0].nome, aba = `${a.titulo} | ${cat} | RecomendoJB`;
+  return layout({ titulo: a.titulo, aba: aba.length > 70 ? undefined : aba, descricao: r.length < 70 ? corta(`${a.titulo}, ${cat}. ${r} Contato e avaliações no RecomendoJB.`.replace(/\s+/g, ' '), 155) : corta(r, 155), url, corpo, img: a.capa || undefined, cat: c0, ld });
 }
 
 const NOTAS = ['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'];
@@ -283,9 +285,9 @@ if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválid
 fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}]];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
 
-grava('/', layout({ url: '/', antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
+grava('/', layout({ url: '/', descricao: `${ads.length} empresas e profissionais do Jardim Botânico, em Brasília, indicados por moradores: gastronomia, casa, saúde, animais, festas e mais.`, antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
 <section class="bloco"><h2>Últimos anunciantes</h2>${grade(ads.slice(0, 12))}<p class="mais"><a class="botao" href="/ad/">Ver todos os ${ads.length} anúncios</a></p></section>` }));
-grava('/ad/', layout({ titulo: 'Todos os anúncios', url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
+grava('/ad/', layout({ titulo: 'Todos os anúncios', descricao: `Lista completa com ${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico, em Brasília. Busque por nome, serviço ou bairro.`, url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
 for (const c of cats) {
   const l = naCat(c.slug), pai = c.slug.split('/')[0], f = filhas(c.slug);
   grava(`/cat/${c.slug}/`, layout({ titulo: c.nome, descricao: `${c.nome} no Jardim Botânico, em Brasília: ${l.length} ${l.length === 1 ? 'indicação' : 'indicações'} de moradores.`, url: `/cat/${c.slug}/`, cat: c.slug,
@@ -306,7 +308,7 @@ const redir = { '/anuncios-mais-recentes/': '/ad/', '/categories/': '/#categoria
 for (const [de, para] of Object.entries(redir)) grava(de, `<!doctype html><meta charset="utf-8"><title>RecomendoJB</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${para}"><a href="${para}">Continuar</a>`, false);
 grava('/404.html', layout({ titulo: 'Página não encontrada', url: '/404.html', noindex: true, corpo: `<article class="caixa texto estreita"><h1>Página não encontrada</h1><p>O anúncio pode ter saído do ar. Use a busca acima ou <a href="/ad/">veja todos os anúncios</a>.</p></article>` }), false);
 grava('/busca.json', JSON.stringify(ads.map(a => ({ s: a.slug, c: a.categorias,
-  t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c.split('/')[0]].nome]), ...(a.tags || []), texto(a.corpo)].join(' ')),
+  t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c].busca || '', catPor[c.split('/')[0]].nome]), ...(a.tags || []), texto(a.corpo)].join(' ')),
   l: norm([a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(' ')) }))), false);
 grava('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}</urlset>\n`, false);
 grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nSitemap: ${SITE}/sitemap.xml\n`, false);

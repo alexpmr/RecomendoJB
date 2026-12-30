@@ -1,6 +1,7 @@
 // Testa o formulário, as avaliações e a área administrativa com o PHP de verdade. Uso: node build.mjs && node testes/envio.mjs
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ const T = fs.mkdtempSync(path.join(os.tmpdir(), 'rjb-')), raiz = T + '/public_ht
 fs.mkdirSync(raiz);
 for (const d of ['envio', 'aprovar', 'avaliar']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
 const H = 'http://127.0.0.1:8377';
-const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore' });
+const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore', env: { ...process.env, RJB_SMTP: 'tcp://127.0.0.1:8378' } });
 const fd = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) Array.isArray(v) ? f.append(k, new Blob([v[0]]), v[1]) : f.append(k, v); return f; };
 const envia = async (o, origin = H) => { const r = await fetch(H + '/envio/', { method: 'POST', body: fd(o), headers: { origin } }); return [r.status, await r.json()]; };
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -107,6 +108,25 @@ try {
   const semSessao = ck; ck = '';
   assert.equal((await decide('apagar-avaliacao', guardadas()[0].id, { certeza: 'sim' }))[0], 200, 'sem senha só vê a entrada');
   assert.equal(guardadas().length, 2); ck = semSessao;
+
+  // aviso por e-mail pela caixa do domínio (servidor de mentira)
+  const caixa = []; let recusa = false;
+  const smtp = net.createServer(c => { let dados = false, buf = ''; c.write('220 oi\r\n'); c.on('error', () => {}); c.on('data', b => {
+    for (buf += b; buf.includes('\r\n');) { const l = buf.slice(0, buf.indexOf('\r\n')); buf = buf.slice(l.length + 2); caixa.push(l);
+      if (dados) { if (l === '.') { dados = false; c.write('250 ok\r\n'); } continue; }
+      if (l === 'DATA') { dados = true; c.write('354 manda\r\n'); }
+      else c.write(/^EHLO/.test(l) ? '250-x\r\n250 AUTH LOGIN\r\n' : l === 'AUTH LOGIN' || l === Buffer.from('site@exemplo.com').toString('base64') ? '334 x\r\n' : l === Buffer.from('segredo 1').toString('base64') ? (recusa ? '535 não\r\n' : '235 ok\r\n') : '250 ok\r\n'); } }); });
+  await new Promise(r => smtp.listen(8378, '127.0.0.1', r));
+  fs.writeFileSync(priv + '/email.txt', 'site@exemplo.com\r\nsegredo 1\r\n');
+  assert.equal((await decide('testar-aviso', ''))[0], 303);
+  assert.match((await painel())[1].toString(), /O teste foi enviado/);
+  assert.ok(caixa.includes('MAIL FROM:<site@exemplo.com>') && caixa.includes('From: RecomendoJB <site@exemplo.com>'));
+  assert.match(Buffer.from(caixa.slice(caixa.lastIndexOf('') + 1, caixa.lastIndexOf('.')).join(''), 'base64').toString(), /estão funcionando/);
+  recusa = true; await decide('testar-aviso', '');
+  html = (await painel())[1].toString();
+  assert.match(html, /O teste não saiu: .*senha da caixa/); assert.doesNotMatch(html, /segredo/);
+  assert.equal((await avalia({ ad: outro, nota: '2' }))[0], 200, 'aviso com erro não impede a avaliação');
+  smtp.close();
 
   // apagar e travas
   assert.equal((await painel('/aprovar/', { acao: 'apagar', id, csrf }))[0], 422, 'pede certeza');

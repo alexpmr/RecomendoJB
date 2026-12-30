@@ -98,6 +98,9 @@ try {
     if (!hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) throw new Recusado('A página expirou. Volte e tente de novo.', 403);
     $id = (string) ($_POST['id'] ?? '');
     switch ($_POST['acao'] ?? '') {
+      case 'testar-aviso': // no máximo 10 por hora
+        $_SESSION['aviso'] = dentroDoLimite('aviso', 10, 3600) ? (avisar('teste do aviso', 'Se você está lendo isto, os avisos estão funcionando.') ?? '') : 'muitos testes seguidos, espere uma hora';
+        volta('/aprovar/#avisos');
       case 'sair': $_SESSION = []; session_destroy(); volta();
       case 'aprovar': // também renova o link de um pedido já aprovado
         $token = bin2hex(random_bytes(24));
@@ -159,6 +162,11 @@ try {
   ];
   $o .= '<nav class="fichas" aria-label="Seções">' . implode('', array_map(fn($a, $p) => "<a href=\"#$a\">$p[0] <b>" . count($p[1]) . '</b></a>', array_keys($partes), $partes)) . '</nav>';
   foreach ($partes as $a => $p) $o .= $secao($a, ...$p);
+  $temCaixa = is_file(base() . '/email.txt');
+  $o .= '<h2 id="avisos" class="grupo">Avisos por e-mail</h2><section class="caixa">';
+  if (isset($_SESSION['aviso'])) $o .= '<p class="aviso" role="status">' . ($_SESSION['aviso'] === '' ? 'O teste foi enviado. Confira a caixa de entrada e o spam.' : 'O teste não saiu: ' . h($_SESSION['aviso']) . '.') . '</p>';
+  unset($_SESSION['aviso']);
+  $o .= '<p>' . ($temCaixa ? 'Os avisos saem pela caixa de e-mail do site.' : 'Ainda sem caixa de e-mail própria, os avisos podem não chegar. Crie uma caixa do domínio na Hostinger e, na pasta <strong>' . h(basename(base())) . '</strong>, um arquivo <strong>email.txt</strong> com o endereço dela na primeira linha e a senha na segunda.') . '</p><div class="acoes">' . $botao('testar-aviso', '', 'Enviar e-mail de teste', 'claro') . '</div></section>';
   pagina($o);
 } catch (Recusado $x) {
   pagina('<section class="caixa estreita"><h1>Não deu certo</h1><p>' . h($x->getMessage()) . '</p><p><a href="/aprovar/">Voltar ao painel</a></p></section>', $x->getCode() ?: 422);
