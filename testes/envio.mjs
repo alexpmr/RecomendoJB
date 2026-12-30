@@ -117,9 +117,12 @@ try {
   assert.deepEqual(Object.keys(lista[0]).sort(), ['data', 'nome', 'nota', 'texto'], 'contato e conexão não saem');
   assert.ok(guardadas().filter(a => a.ad === slug).every(a => !a.contato), 'contato apagado ao publicar');
   const cinco = guardadas().find(a => a.nota === 5);
-  assert.equal((await decide('apagar-avaliacao', cinco.id))[0], 422, 'pede certeza');
-  assert.equal((await decide('apagar-avaliacao', cinco.id, { certeza: 'sim' }))[0], 303);
-  assert.deepEqual(await vePublicas(), { [slug]: [4, 1] });
+  assert.equal((await decide('apagar-avaliacao', cinco.id, { certeza: 'sim' }))[0], 422, 'publicada não sai pelo painel');
+  assert.doesNotMatch((await painel())[1].toString().split('id="publicadas"')[1].split('id="avisos"')[0], /apagar-avaliacao/);
+  assert.deepEqual(await vePublicas(), { [slug]: [4.5, 2] });
+  const espera = guardadas().find(a => a.ad === outro);
+  assert.equal((await decide('apagar-avaliacao', espera.id))[0], 422, 'pede certeza');
+  assert.equal((await decide('apagar-avaliacao', espera.id, { certeza: 'sim' }))[0], 303);
   const semSessao = ck; ck = '';
   assert.equal((await decide('apagar-avaliacao', guardadas()[0].id, { certeza: 'sim' }))[0], 200, 'sem senha só vê a entrada');
   assert.equal(guardadas().length, 2); ck = semSessao;

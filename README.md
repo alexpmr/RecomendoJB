@@ -35,7 +35,7 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 
 O quadro de avaliação conta só as notas dadas pelos visitantes. Sem nenhuma, mostra o convite "Seja o primeiro a avaliar". Os comentários do site antigo não têm nota: `"positivo": true` marca os elogios, que levam o selo "Comentário positivo" e somam no selo "N recomendações". A página pública não fala em site antigo (pedido do Alex), e comentários e avaliações ficam em uma lista só.
 
-Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota.
+Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota. Depois de publicada, ela não sai pelo painel (pedido do Alex, para evitar clique por engano): se for preciso tirar uma, apague o arquivo dela no gerenciador de arquivos da Hostinger; a lista pública se refaz na próxima aprovação.
 
 O nome do arquivo do anúncio liga as avaliações a ele: mudar a categoria não atrapalha, mas se o arquivo mudar de nome, elas deixam de aparecer.
 
