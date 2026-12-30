@@ -1,0 +1,23 @@
+name: Publicar site
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: publicar-${{ github.ref }}
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Gerar o site
+        run: node build.mjs
+      - name: Testar o formulário e o painel
+        run: node testes/envio.mjs
+      # A Hostinger publica o branch "publicado", que só tem as páginas prontas
+      - name: Atualizar o branch publicado
+        if: github.event_name == 'push'
+        run: bash publicar.sh

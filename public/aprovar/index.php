@@ -1,0 +1,149 @@
+<?php
+// Painel do Alex: ver, aprovar ou recusar os pedidos de anúncio.
+declare(strict_types=1);
+require __DIR__ . '/../envio/lib.php';
+header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store');
+
+const VALIDADE_LINK = 7 * 86400;
+function h(?string $s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function volta(string $para = '/aprovar/'): never { header("Location: $para", true, 303); exit; }
+function pagina(string $corpo, int $http = 200): never {
+  http_response_code($http);
+  header('Content-Type: text/html; charset=utf-8');
+  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pedidos de anúncio | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
+  exit;
+}
+function entrega(string $arq, string $tipo, ?string $baixar = null): never {
+  header("Content-Type: $tipo");
+  if ($baixar) header("Content-Disposition: attachment; filename=\"$baixar\"");
+  $tam = filesize($arq); $ini = 0; $fim = $tam - 1;
+  header('Accept-Ranges: bytes');
+  if (preg_match('/^bytes=(\d+)-(\d*)$/', $_SERVER['HTTP_RANGE'] ?? '', $m) && (int) $m[1] < $tam) { // o Safari só toca vídeo assim
+    $ini = (int) $m[1]; if ($m[2] !== '') $fim = min($fim, (int) $m[2]);
+    http_response_code(206); header("Content-Range: bytes $ini-$fim/$tam");
+  }
+  header('Content-Length: ' . max(0, $fim - $ini + 1));
+  while (ob_get_level()) ob_end_clean();
+  $f = fopen($arq, 'rb'); fseek($f, $ini);
+  for ($r = $fim - $ini + 1; $r > 0 && !feof($f) && !connection_aborted(); $r -= strlen($b)) { $b = fread($f, min(262144, $r)); echo $b; flush(); }
+  exit;
+}
+
+/** Link privado que o Alex cola na conversa para o Claude baixar o pedido aprovado. */
+function pacote(string $id, string $token): never {
+  $e = ler($id);
+  if ($e['situacao'] !== 'aprovado' || !hash_equals($e['link'] ?? '', hash('sha256', $token)) || time() > ($e['link_ate'] ?? 0)) throw new Recusado('Link vencido ou inválido. Gere outro no painel.', 404);
+  $tmp = tempnam(base(), 'zip');
+  register_shutdown_function(fn() => @unlink($tmp));
+  $z = new ZipArchive();
+  if ($z->open($tmp, ZipArchive::OVERWRITE) !== true) throw new RuntimeException('falha no zip');
+  $z->addFromString('dados.json', json_encode(['campos' => $e['campos'], 'arquivos' => $e['arquivos'], 'enviado_em' => date('Y-m-d', $e['criado'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+  foreach ($e['arquivos'] as $a) { $z->addFile(pasta($id) . "/{$a['nome']}", $a['nome']); $z->setCompressionName($a['nome'], ZipArchive::CM_STORE); }
+  $z->close();
+  entrega($tmp, 'application/zip', "anuncio-$id.zip");
+}
+
+/** A senha nasce do arquivo senha.txt, criado pelo Alex na pasta privada, e passa a valer só como hash. */
+function senhaHash(): ?string {
+  $txt = base() . '/senha.txt'; $hash = base() . '/senha.hash';
+  if (is_file($txt)) {
+    $s = trim((string) file_get_contents($txt));
+    if (mb_strlen($s) < 10) throw new Recusado('A senha em senha.txt precisa ter pelo menos 10 caracteres.');
+    file_put_contents($hash, password_hash($s, PASSWORD_DEFAULT)); chmod($hash, 0600);
+    if (!unlink($txt)) throw new RuntimeException('não foi possível apagar senha.txt');
+  }
+  return is_file($hash) ? trim((string) file_get_contents($hash)) : null;
+}
+
+try {
+  if (isset($_GET['pacote'], $_GET['t']) && is_string($_GET['pacote']) && is_string($_GET['t'])) pacote($_GET['pacote'], $_GET['t']);
+
+  $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+  session_name('rjb');
+  session_set_cookie_params(['lifetime' => 0, 'path' => '/aprovar/', 'httponly' => true, 'secure' => $https, 'samesite' => 'Strict']);
+  ini_set('session.use_strict_mode', '1');
+  session_start();
+  $hash = senhaHash();
+  if (!$hash) pagina('<section class="caixa estreita"><h1>Falta criar a senha</h1><p>No gerenciador de arquivos da Hostinger, abra a pasta <strong>' . h(basename(base())) . '</strong>, que fica ao lado de <strong>public_html</strong>. Crie nela um arquivo <strong>senha.txt</strong> com a senha que você quer usar, de pelo menos 10 caracteres, e recarregue esta página. O arquivo é apagado sozinho e a senha fica guardada de forma cifrada.</p></section>', 503);
+
+  $posta = $_SERVER['REQUEST_METHOD'] === 'POST';
+  if ($posta && !mesmaOrigem()) throw new Recusado('Pedido inválido.', 403);
+  // trocar a senha encerra as sessões abertas
+  $dentro = isset($_SESSION['ok']) && hash_equals($_SESSION['ok'], hash('sha256', $hash)) && time() - $_SESSION['visto'] < 7200;
+  if (!$dentro) {
+    $aviso = '';
+    if ($posta && isset($_POST['senha'])) {
+      if (!dentroDoLimite('senha', 5, 900)) $aviso = 'Muitas tentativas. Espere 15 minutos.';
+      elseif (password_verify((string) $_POST['senha'], $hash)) {
+        session_regenerate_id(true);
+        $_SESSION = ['ok' => hash('sha256', $hash), 'visto' => time(), 'csrf' => bin2hex(random_bytes(24))];
+        volta();
+      } else $aviso = 'Senha incorreta.';
+    }
+    pagina('<form method="post" class="caixa estreita comentar"><h1>Pedidos de anúncio</h1>' . ($aviso ? '<p class="aviso" role="alert">' . h($aviso) . '</p>' : '') . '<label>Senha <input type="password" name="senha" required autofocus autocomplete="current-password"></label><button class="botao">Entrar</button></form>', $aviso ? 403 : 200);
+  }
+  $_SESSION['visto'] = time();
+  $csrf = $_SESSION['csrf'];
+
+  if (isset($_GET['arquivo'], $_GET['id'])) {
+    foreach (ler((string) $_GET['id'])['arquivos'] as $a) if ($a['nome'] === $_GET['arquivo']) { session_write_close(); entrega(pasta((string) $_GET['id']) . "/{$a['nome']}", $a['tipo']); }
+    throw new Recusado('Arquivo não encontrado.', 404);
+  }
+
+  if ($posta) {
+    if (!hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) throw new Recusado('A página expirou. Volte e tente de novo.', 403);
+    $id = (string) ($_POST['id'] ?? '');
+    switch ($_POST['acao'] ?? '') {
+      case 'sair': $_SESSION = []; session_destroy(); volta();
+      case 'aprovar': // também renova o link de um pedido já aprovado
+        $token = bin2hex(random_bytes(24));
+        travado('envio', function () use ($id, $token) {
+          $e = ler($id);
+          if (!in_array($e['situacao'], ['pendente', 'aprovado'], true)) throw new Recusado('Este pedido ainda não foi concluído.');
+          $e['situacao'] = 'aprovado'; $e['aprovado'] ??= time();
+          $e['link'] = hash('sha256', $token); $e['link_ate'] = time() + VALIDADE_LINK;
+          salvar(pasta($id), $e);
+        });
+        $_SESSION['link'] = [$id, "https://{$_SERVER['HTTP_HOST']}/aprovar/?pacote=$id&t=$token"];
+        volta("/aprovar/#p-$id");
+      case 'apagar':
+        if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
+        travado('envio', fn() => apagar($id)); volta();
+    }
+    throw new Recusado('Pedido inválido.');
+  }
+
+  faxina();
+  $botao = fn($acao, $id, $txt, $cls = '', $extra = '') => "<form method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"$csrf\"><input type=\"hidden\" name=\"id\" value=\"" . h($id) . "\">$extra<button class=\"botao $cls\" name=\"acao\" value=\"$acao\">$txt</button></form>";
+  $cartao = function (string $id, array $e) use ($botao): string {
+    $o = '<article class="caixa" id="p-' . h($id) . '"><h2>' . h($e['campos']['titulo']) . '</h2><p class="publicado">Enviado em ' . date('d/m/Y \à\s H:i', $e['criado']) . '</p><dl>';
+    foreach (CAMPOS as $n => [$rotulo]) if ($n !== 'titulo' && isset($e['campos'][$n])) $o .= '<div><dt>' . h($rotulo) . '</dt><dd>' . nl2br(h($e['campos'][$n])) . '</dd></div>';
+    $o .= '</dl><div class="midias">';
+    foreach ($e['arquivos'] as $a) {
+      $u = h('/aprovar/?id=' . rawurlencode($id) . '&arquivo=' . rawurlencode($a['nome']));
+      $o .= $a['grupo'] === 'video' ? "<video controls preload=\"metadata\" src=\"$u\"></video>" : "<a href=\"$u\" target=\"_blank\"><img loading=\"lazy\" src=\"$u\" alt=\"" . h($a['grupo'] === 'logo' ? 'Logo' : 'Foto enviada') . '"></a>';
+    }
+    $o .= '</div>';
+    if (($_SESSION['link'][0] ?? '') === $id) {
+      $o .= '<div class="aviso"><p><strong>Aprovado.</strong> Copie a frase abaixo e cole na conversa com o Claude. O link vale 7 dias.</p><textarea readonly rows="3">Publique este anúncio aprovado: ' . h($_SESSION['link'][1]) . '</textarea></div>';
+      unset($_SESSION['link']);
+    }
+    $certeza = '<label class="marca"><input type="checkbox" name="certeza" value="sim" required> Tenho certeza</label>';
+    return $o . '<div class="acoes">' . ($e['situacao'] === 'pendente' ? $botao('aprovar', $id, 'Aprovar', 'zap') . $botao('apagar', $id, 'Recusar e apagar', 'claro', $certeza) : $botao('aprovar', $id, 'Gerar novo link', 'claro') . $botao('apagar', $id, 'Já publicado, apagar daqui', 'claro', $certeza)) . '</div></article>';
+  };
+  $l = todos(); $o = '<div class="acoes cab"><h1>Pedidos de anúncio</h1>' . $botao('sair', '', 'Sair', 'claro') . '</div>';
+  foreach (['pendente' => 'Esperando sua decisão', 'aprovado' => 'Aprovados'] as $s => $t) {
+    $x = array_filter($l, fn($e) => $e['situacao'] === $s);
+    $o .= "<section><h2 class=\"grupo\">$t (" . count($x) . ')</h2>' . ($x ? implode('', array_map($cartao, array_keys($x), $x)) : '<p>Nenhum pedido aqui.</p>') . '</section>';
+  }
+  pagina($o);
+} catch (Recusado $x) {
+  pagina('<section class="caixa estreita"><h1>Não deu certo</h1><p>' . h($x->getMessage()) . '</p><p><a href="/aprovar/">Voltar ao painel</a></p></section>', $x->getCode() ?: 422);
+} catch (Throwable $x) {
+  error_log('RecomendoJB painel: ' . $x->getMessage());
+  pagina('<section class="caixa estreita"><h1>Erro no painel</h1><p>A pasta privada dos envios não pôde ser usada. Confira as permissões na Hostinger.</p></section>', 500);
+}
