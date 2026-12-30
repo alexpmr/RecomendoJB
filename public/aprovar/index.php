@@ -53,10 +53,35 @@ function senhaHash(): ?string {
   if (is_file($txt)) {
     $s = trim((string) file_get_contents($txt));
     if (mb_strlen($s) < 10) throw new Recusado('A senha em senha.txt precisa ter pelo menos 10 caracteres.');
-    file_put_contents($hash, password_hash($s, PASSWORD_DEFAULT)); chmod($hash, 0600);
+    guardarSenha($s);
     if (!unlink($txt)) throw new RuntimeException('não foi possível apagar senha.txt');
   }
   return is_file($hash) ? trim((string) file_get_contents($hash)) : null;
+}
+
+/** Cadastro ou troca da senha pelo site. Só quem mexe na pasta privada cria o codigo.txt; ele vale 24 horas e uma vez. */
+function criarSenha(mixed $codigo, bool $posta): never {
+  $f = base() . '/codigo.txt';
+  if (!dentroDoLimite('codigo', 20, 900)) throw new Recusado('Muitas tentativas. Espere 15 minutos.', 429);
+  $certo = is_file($f) && time() - filemtime($f) < 86400 ? trim((string) file_get_contents($f)) : '';
+  if (strlen($certo) < 20 || !is_string($codigo) || !hash_equals($certo, $codigo)) throw new Recusado('Este link de cadastro já foi usado ou venceu.', 404);
+  $aviso = '';
+  if ($posta) {
+    $s = $_POST['nova'] ?? '';
+    if (!is_string($s) || mb_strlen(trim($s)) < 10) $aviso = 'Use pelo menos 10 caracteres.';
+    elseif ($s !== ($_POST['repete'] ?? '')) $aviso = 'As duas senhas estão diferentes.';
+    else {
+      if (!unlink($f)) throw new RuntimeException('não foi possível apagar codigo.txt');
+      guardarSenha(trim($s));
+      volta();
+    }
+  }
+  pagina('<form method="post" class="caixa estreita comentar"><h1>Crie sua senha</h1><p>Ela abre a área administrativa, onde você aprova anúncios e avaliações. Use pelo menos 10 caracteres e não repita a senha de outro site.</p>' . ($aviso ? '<p class="aviso" role="alert">' . h($aviso) . '</p>' : '') . '<label>Senha nova <input type="password" name="nova" required minlength="10" autofocus autocomplete="new-password"></label><label>Repita a senha <input type="password" name="repete" required minlength="10" autocomplete="new-password"></label><button class="botao">Salvar senha</button></form>', $aviso ? 422 : 200);
+}
+function guardarSenha(string $s): void {
+  $hash = base() . '/senha.hash';
+  if (file_put_contents($hash, password_hash($s, PASSWORD_DEFAULT)) === false) throw new RuntimeException('falha ao guardar a senha');
+  chmod($hash, 0600);
 }
 
 try {
@@ -68,17 +93,18 @@ try {
   ini_set('session.use_strict_mode', '1');
   session_start();
   $hash = senhaHash();
-  if (!$hash) pagina('<section class="caixa estreita"><h1>Falta criar a senha</h1><p>No gerenciador de arquivos da Hostinger, abra a pasta <strong>' . h(basename(base())) . '</strong>, que fica ao lado de <strong>public_html</strong>. Crie nela um arquivo <strong>senha.txt</strong> com a senha que você quer usar, de pelo menos 10 caracteres, e recarregue esta página. O arquivo é apagado sozinho e a senha fica guardada de forma cifrada.</p></section>', 503);
-
   $posta = $_SERVER['REQUEST_METHOD'] === 'POST';
   if ($posta && !mesmaOrigem()) throw new Recusado('Pedido inválido.', 403);
+  if (isset($_GET['codigo'])) criarSenha($_GET['codigo'], $posta);
+  if (!$hash) pagina('<section class="caixa estreita"><h1>Falta criar a senha</h1><p>Abra o link de cadastro que você recebeu. Sem o link, crie um arquivo <strong>senha.txt</strong> com a senha (10 caracteres ou mais) na pasta <strong>' . h(basename(base())) . '</strong>, que fica ao lado de <strong>public_html</strong> no gerenciador de arquivos da Hostinger, e recarregue esta página. O arquivo é apagado sozinho.</p></section>', 503);
+
   // trocar a senha encerra as sessões abertas
   $dentro = isset($_SESSION['ok']) && hash_equals($_SESSION['ok'], hash('sha256', $hash)) && time() - $_SESSION['visto'] < 7200;
   if (!$dentro) {
     $aviso = '';
     if ($posta && isset($_POST['senha'])) {
       if (!dentroDoLimite('senha', 5, 900)) $aviso = 'Muitas tentativas. Espere 15 minutos.';
-      elseif (password_verify((string) $_POST['senha'], $hash)) {
+      elseif (password_verify(trim((string) $_POST['senha']), $hash)) {
         session_regenerate_id(true);
         $_SESSION = ['ok' => hash('sha256', $hash), 'visto' => time(), 'csrf' => bin2hex(random_bytes(24))];
         volta();
@@ -100,6 +126,18 @@ try {
     switch ($_POST['acao'] ?? '') {
       case 'testar-aviso': // no máximo 10 por hora
         $_SESSION['aviso'] = dentroDoLimite('aviso', 10, 3600) ? (avisar('teste do aviso', 'Se você está lendo isto, os avisos estão funcionando.') ?? '') : 'muitos testes seguidos, espere uma hora';
+        volta('/aprovar/#avisos');
+      case 'guardar-caixa': // só guarda se o envio de teste funcionar
+        $c = trim((string) ($_POST['caixa'] ?? '')); $s = trim((string) ($_POST['senha-caixa'] ?? ''));
+        if (!filter_var($c, FILTER_VALIDATE_EMAIL) || $s === '' || preg_match('/[\r\n]/', $c . $s)) throw new Recusado('Confira o endereço e a senha da caixa de e-mail.');
+        if (str_ends_with(strtolower($c), '@gmail.com')) $s = str_replace(' ', '', $s); // o Google mostra a senha de app em blocos
+        $erro = dentroDoLimite('aviso', 10, 3600) ? avisar('teste do aviso', 'Se você está lendo isto, os avisos estão funcionando.', [$c, $s]) : 'muitos testes seguidos, espere uma hora';
+        if ($erro === null) {
+          $f = base() . '/email.txt'; $m = umask(0077);
+          $ok = file_put_contents("$f.tmp", "$c\n$s\n") !== false && rename("$f.tmp", $f); umask($m);
+          if (!$ok) throw new RuntimeException('falha ao guardar a caixa de e-mail');
+        }
+        $_SESSION['aviso'] = $erro ?? '';
         volta('/aprovar/#avisos');
       case 'sair': $_SESSION = []; session_destroy(); volta();
       case 'aprovar': // também renova o link de um pedido já aprovado
@@ -166,7 +204,8 @@ try {
   $o .= '<h2 id="avisos" class="grupo">Avisos por e-mail</h2><section class="caixa">';
   if (isset($_SESSION['aviso'])) $o .= '<p class="aviso" role="status">' . ($_SESSION['aviso'] === '' ? 'O teste foi enviado. Confira a caixa de entrada e o spam.' : 'O teste não saiu: ' . h($_SESSION['aviso']) . '.') . '</p>';
   unset($_SESSION['aviso']);
-  $o .= '<p>' . ($temCaixa ? 'Os avisos saem pela caixa de e-mail do site.' : 'Ainda sem caixa de e-mail própria, os avisos podem não chegar. Crie uma caixa do domínio na Hostinger e, na pasta <strong>' . h(basename(base())) . '</strong>, um arquivo <strong>email.txt</strong> com o endereço dela na primeira linha e a senha na segunda.') . '</p><div class="acoes">' . $botao('testar-aviso', '', 'Enviar e-mail de teste', 'claro') . '</div></section>';
+  $o .= '<p>' . ($temCaixa ? 'Os avisos saem por <strong>' . h(caixaAviso()[0]) . '</strong>.' : 'Falta cadastrar a caixa de e-mail que envia os avisos. Sem ela, eles podem não chegar.') . '</p>' . ($temCaixa ? '<div class="acoes">' . $botao('testar-aviso', '', 'Enviar e-mail de teste', 'claro') . '</div>' : '')
+    . '<details' . ($temCaixa ? '' : ' open') . '><summary>' . ($temCaixa ? 'Trocar a caixa de e-mail' : 'Cadastrar a caixa de e-mail') . '</summary><form method="post" class="comentar"><input type="hidden" name="csrf" value="' . $csrf . '"><label>Endereço <input type="email" name="caixa" required autocomplete="off"></label><label>Senha <input type="password" name="senha-caixa" required autocomplete="off"></label><p>Use uma caixa criada na Hostinger. Do Gmail, só funciona uma <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">senha de app</a>, nunca a senha normal.</p><button class="botao" name="acao" value="guardar-caixa">Testar e salvar</button></form></details></section>';
   pagina($o);
 } catch (Recusado $x) {
   pagina('<section class="caixa estreita"><h1>Não deu certo</h1><p>' . h($x->getMessage()) . '</p><p><a href="/aprovar/">Voltar ao painel</a></p></section>', $x->getCode() ?: 422);
