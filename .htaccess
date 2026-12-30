@@ -1,0 +1,18 @@
+Options -Indexes
+ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Endereços do WordPress antigo
+RewriteRule ^wp-content/uploads/(.+?)(-\d+x\d+)?\.(jpe?g|png|webp)$ /media/$1.webp [R=301,L,NC]
+RewriteRule ^wp-content/uploads/(.+\.(mp4|pdf))$ /media/$1 [R=301,L,NC]
+RewriteRule ^(ad|cat/.+)/page/\d+/?$ /$1/ [R=301,L]
+RewriteRule ^tag/([^/]+)/?$ /ad/?s=$1 [R=301,L]
+RewriteRule ^(anuncios-mais-recentes)/?$ /ad/ [R=301,L]
+RewriteRule ^(author/.*|blog|chatbot|login|register|dashboard)/?$ / [R=301,L]
+RewriteRule ^create-listing/?$ /sobre-este-site/ [R=301,L]
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.(webp|png|mp4|woff2)$">
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+</IfModule>
