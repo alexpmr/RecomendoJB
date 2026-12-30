@@ -39,4 +39,13 @@ Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`publ
 
 O nome do arquivo do anúncio liga as avaliações a ele: mudar a categoria não atrapalha, mas se o arquivo mudar de nome, elas deixam de aparecer.
 
-Teste: `node build.mjs && node testes/envio.mjs` (precisa de PHP e `unzip`).
+## Estatísticas (/stats/)
+
+Painel aberto, só de leitura e fora dos buscadores, igual ao do Boas Notícias de Brasília (`public/stats/`, PHP com SQLite, sem cookies).
+
+- **Coleta:** `beacon.js`, em todas as páginas, avisa `hit.php` de cada página aberta e do tempo que ela ficou visível. Robôs não contam.
+- **Dados:** ficam em `recomendojb-stats`, ao lado de `public_html`: sobrevivem às publicações e não estão no Git. O IP é guardado sem o último número. A base de localização (DB-IP) é baixada sozinha uma vez por mês.
+- **Anunciantes:** o bloco soma os acessos pelo nome do arquivo do anúncio, e os comentários vêm dos arquivos dos anúncios mais as avaliações publicadas em `/aprovar/`. O build grava a lista em `stats/anuncios.php`.
+- **Não contar os próprios acessos:** em `/stats/`, abra "Sobre estes dados" e clique em "Não contar os acessos deste navegador", em cada aparelho.
+
+Testes: `node build.mjs && node testes/envio.mjs && node testes/stats.mjs` (precisa de PHP e `unzip`).
