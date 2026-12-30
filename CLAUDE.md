@@ -8,6 +8,7 @@ Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione 
    Opcionais: `capa`, `whatsapp`, `endereco`, `bairro`, `cidade`, `estado`, `cep`, `mapa` (link), `instagram`, `facebook`, `horario`, `pagamento`, `indicado_por`, `tags`, `comentarios` (`autor`, `data`, `texto`, `respostas`).
 2. Fotos em `public/media/AAAA/MM/`, em `.webp` com no máximo 1400 px. Vídeos em `.mp4` H.264, de preferência abaixo de 20 MB. Fotos seguidas viram galeria sozinhas.
 3. Rode `node build.mjs`. Se ele apontar erro, corrija antes de publicar.
+4. Abra um pull request para o `main`. O merge publica o site (ver "Publicação" no README). Nunca edite o branch `publicado` à mão.
 
 Não invente dados do anunciante: o que faltar fica de fora. Comentários recebidos por e-mail entram em `comentarios`.
 Não mude os endereços `/ad/.../` e `/cat/.../`: são os mesmos do site antigo e o Google já os conhece.
