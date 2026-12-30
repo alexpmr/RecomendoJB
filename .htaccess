@@ -27,6 +27,7 @@ Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
 <IfModule mod_rewrite.c>
+RewriteRule ^(?!odontologia/|cat/)[a-z0-9-]+/dra-glenda-rodrigues/?$ /odontologia/dra-glenda-rodrigues/ [R=301,L]
 RewriteRule ^(?!clinica-veterinaria/|cat/)[a-z0-9-]+/fisioanimal-brasilia/?$ /clinica-veterinaria/fisioanimal-brasilia/ [R=301,L]
 RewriteRule ^(?!lazer-e-festa/|cat/)[a-z0-9-]+/turn-up-sound/?$ /lazer-e-festa/turn-up-sound/ [R=301,L]
 RewriteRule ^(?!automoveis/|cat/)[a-z0-9-]+/vw-ar-condicionado-automotivo/?$ /automoveis/vw-ar-condicionado-automotivo/ [R=301,L]

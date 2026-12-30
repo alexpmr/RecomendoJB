@@ -1,4 +1,5 @@
-<?php return ['fisioanimal-brasilia' => ['Fisioanimal Brasília', '/clinica-veterinaria/fisioanimal-brasilia/', []],
+<?php return ['dra-glenda-rodrigues' => ['Dra. Glenda Rodrigues', '/odontologia/dra-glenda-rodrigues/', []],
+'fisioanimal-brasilia' => ['Fisioanimal Brasília', '/clinica-veterinaria/fisioanimal-brasilia/', []],
 'turn-up-sound' => ['Turn Up Sound', '/lazer-e-festa/turn-up-sound/', []],
 'vw-ar-condicionado-automotivo' => ['VW Ar-condicionado Automotivo', '/automoveis/vw-ar-condicionado-automotivo/', ['2026-02-13']],
 'espaco-afetivar' => ['Espaço Afetivar', '/reforco-escolar/espaco-afetivar/', []],
