@@ -12,7 +12,8 @@
  {
   "slug": "animais/banho-e-tosa-em-casa",
   "nome": "Banho e Tosa em casa",
-  "icone": "shower-head"
+  "icone": "shower-head",
+  "busca": "cachorro gato"
  },
  {
   "slug": "animais/clinica-veterinaria",
@@ -88,16 +89,19 @@
  },
  {
   "slug": "casa-e-jardim/dedetizacao",
-  "nome": "Dedetização"
+  "nome": "Dedetização",
+  "busca": "dedetizador"
  },
  {
   "slug": "casa-e-jardim/diarista",
   "nome": "Diaristas/Faxineiras",
-  "icone": "spray-can"
+  "icone": "spray-can",
+  "busca": "diarista faxineira faxina"
  },
  {
   "slug": "casa-e-jardim/eletrica",
-  "nome": "Elétrica"
+  "nome": "Elétrica",
+  "busca": "eletricista"
  },
  {
   "slug": "casa-e-jardim/energia-solar",
@@ -113,11 +117,13 @@
  },
  {
   "slug": "casa-e-jardim/jardinagem",
-  "nome": "Jardinagem"
+  "nome": "Jardinagem",
+  "busca": "jardineiro"
  },
  {
   "slug": "casa-e-jardim/marcenaria",
-  "nome": "Marcenaria"
+  "nome": "Marcenaria",
+  "busca": "marceneiro"
  },
  {
   "slug": "casa-e-jardim/portao-eletronico",
@@ -184,7 +190,8 @@
  },
  {
   "slug": "gastronomia/comida-japonesa",
-  "nome": "Comida Japonesa"
+  "nome": "Comida Japonesa",
+  "busca": "sushi"
  },
  {
   "slug": "gastronomia/oriental",
@@ -196,7 +203,8 @@
  },
  {
   "slug": "gastronomia/confeitaria",
-  "nome": "Confeitaria"
+  "nome": "Confeitaria",
+  "busca": "bolo doce"
  },
  {
   "slug": "gastronomia/congelados",
@@ -240,7 +248,8 @@
  },
  {
   "slug": "gastronomia/salgados",
-  "nome": "Salgados"
+  "nome": "Salgados",
+  "busca": "salgadinhos"
  },
  {
   "slug": "grafica-e-identidade-visual",
@@ -264,11 +273,13 @@
  },
  {
   "slug": "liberais/adv",
-  "nome": "Advocacia"
+  "nome": "Advocacia",
+  "busca": "advogado advogada"
  },
  {
   "slug": "liberais/arquiteto",
-  "nome": "Arquiteto"
+  "nome": "Arquiteto",
+  "busca": "arquiteta arquitetura"
  },
  {
   "slug": "liberais/corretores",
@@ -276,11 +287,13 @@
  },
  {
   "slug": "liberais/corretores-de-seguros",
-  "nome": "Corretores de Seguros"
+  "nome": "Corretores de Seguros",
+  "busca": "corretor de seguro"
  },
  {
   "slug": "liberais/fotografia",
-  "nome": "Fotografia"
+  "nome": "Fotografia",
+  "busca": "fotógrafo fotógrafa"
  },
  {
   "slug": "liberais/motorista-por-aplicativo",
@@ -298,7 +311,8 @@
  },
  {
   "slug": "beleza/cabelereiro",
-  "nome": "Cabelereiro"
+  "nome": "Cabeleireiro",
+  "busca": "cabelereiro cabeleireira salão"
  },
  {
   "slug": "beleza/esteticista",
@@ -319,11 +333,13 @@
  },
  {
   "slug": "beleza/odontologia",
-  "nome": "Odontologia"
+  "nome": "Odontologia",
+  "busca": "dentista"
  },
  {
   "slug": "beleza/oftalmologia",
-  "nome": "Oftalmologia"
+  "nome": "Oftalmologia",
+  "busca": "oculista"
  },
  {
   "slug": "beleza/sobrancelhas",
@@ -344,7 +360,8 @@
  },
  {
   "slug": "transporte/agencia-de-viagens",
-  "nome": "Agência de Viagens"
+  "nome": "Agência de Viagens",
+  "busca": "viagem turismo"
  },
  {
   "slug": "vestuario",

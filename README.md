@@ -6,6 +6,8 @@ Site de indicações do Jardim Botânico (Brasília). Páginas prontas em HTML, 
 - `content/categorias.json`: categorias e subcategorias.
 - `content/paginas/`: páginas avulsas, como "Como anunciar aqui".
 - `content/site.json`: endereço, lema e e-mail de contato. Com o e-mail vazio, o link de reportar problema e o aviso de novo pedido ficam desligados.
+- `content/categorias.json`: nome e ícone de cada categoria. O campo opcional `busca` tem outras palavras que devem encontrá-la (ex.: "eletricista" em Elétrica).
+- Avisos por e-mail: saem pela caixa de e-mail do domínio. Na pasta privada `recomendojb-envios`, o arquivo `email.txt` tem o endereço da caixa na primeira linha e a senha dela na segunda. O botão "Enviar e-mail de teste" fica no fim de `/aprovar/`. Essa senha nunca entra no Git.
 - `public/media/`: fotos, vídeos e PDFs.
 - `src/`: visual (`style.css`), busca e galeria (`site.js`) e ícones.
 
