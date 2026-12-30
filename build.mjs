@@ -139,10 +139,12 @@ const card = a => `<article class="card" data-slug="${a.slug}"><a href="/ad/${a.
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
-const blocoCats = () => `<div class="cats">${pais.map(p => {
-  const li = c => `<li><a href="/cat/${c.slug}/">${esc(c.nome)}</a> <b>${naCat(c.slug).length}</b></li>`, f = filhas(p.slug).map(li);
-  const corte = f.length > 8 ? 7 : f.length;
-  return `<section class="catg"><h3><a href="/cat/${p.slug}/">${icone(p)}<span>${esc(p.nome)}</span></a> <b>${naCat(p.slug).length}</b></h3>${f.length ? `<div class="subs"><ul>${f.slice(0, corte).join('')}</ul>${f.length > corte ? `<details><summary>Mais ${f.length - corte} em ${esc(p.nome)}</summary><ul>${f.slice(corte).join('')}</ul></details>` : ''}</div>` : ''}</section>`;
+// ordem que deixa as colunas da página inicial com alturas parecidas; categoria nova entra no fim
+const ORDEM = ['animais', 'assistencia', 'automoveis', 'grafica-e-identidade-visual', 'lazer-e-festa', 'casa-e-jardim', 'educacao', 'transporte', 'gastronomia', 'vestuario', 'liberais', 'beleza', 'presentes'];
+const lugar = p => (ORDEM.indexOf(p.slug) + 1) || 99;
+const blocoCats = () => `<div class="cats">${pais.toSorted((a, b) => lugar(a) - lugar(b)).map(p => {
+  const li = c => `<li><a href="/cat/${c.slug}/">${esc(c.nome).replaceAll('/', '/<wbr>')}</a> <b>${naCat(c.slug).length}</b></li>`, f = filhas(p.slug).map(li);
+  return `<section class="catg"><h3><a href="/cat/${p.slug}/">${icone(p)}<span>${esc(p.nome)}</span></a> <b>${naCat(p.slug).length}</b></h3>${f.length ? `<div class="subs"><ul>${f.join('')}</ul></div>` : ''}</section>`;
 }).join('\n')}</div>`;
 
 function corpoAnuncio(h) {
