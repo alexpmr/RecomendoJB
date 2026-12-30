@@ -206,7 +206,4 @@ body:has(.fixo) .rodape{padding-bottom:5.5rem}
 .selo{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;color:var(--verde);font-size:.92rem;font-weight:600}
 .selo::before{content:"";flex:none;width:.55em;height:.95em;margin:0 .15em .2em .2em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(40deg)}
 .selo a{color:inherit}
-/* nota do RecomendoJB, tirada dos comentários: vale até a primeira avaliação de visitante */
-.da-casa{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .5rem;margin:0 0 .5rem;font-size:.92rem;font-weight:600;line-height:1.3}
-.base{margin:.75rem 0 0;color:var(--suave)}
 .quem .selo{margin:0;font-size:.85rem}
