@@ -15,4 +15,7 @@ RewriteRule ^create-listing/?$ /sobre-este-site/ [R=301,L]
 <FilesMatch "\.(webp|png|mp4|woff2)$">
 Header set Cache-Control "public, max-age=2592000"
 </FilesMatch>
+<FilesMatch "\.json$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
 </IfModule>

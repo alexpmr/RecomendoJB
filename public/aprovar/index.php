@@ -14,7 +14,7 @@ function volta(string $para = '/aprovar/'): never { header("Location: $para", tr
 function pagina(string $corpo, int $http = 200): never {
   http_response_code($http);
   header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Área administrativa | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
+  echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Área administrativa | RecomendoJB</title><link rel="icon" href="/img/icone.png"><link rel="stylesheet" href="/style.css?v=' . (int) @filemtime(__DIR__ . '/../style.css') . '"></head><body><div class="faixa"></div><main class="larg painel">' . $corpo . '</main></body></html>';
   exit;
 }
 function entrega(string $arq, string $tipo, ?string $baixar = null): never {
