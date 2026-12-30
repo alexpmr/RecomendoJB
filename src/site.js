@@ -73,7 +73,7 @@ if (avs) {
       b.style.setProperty('--n', `${100 * q / l.length}%`); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${n} estrelas: ${q}`);
       barras.append(cria('span', '', n), b, cria('span', '', q));
     }
-    r.replaceChildren(barras, total); r.hidden = false;
+    r.replaceChildren(barras, total); r.hidden = false; $('.chama strong', avs).textContent = 'Avalie e comente';
     $('#lista-avaliacoes').prepend(...l.map(a => {
       const li = cria('li', ''), quem = cria('p', 'quem'), p = cria('p', 'dada'), t = cria('time', '', a.data.split('-').reverse().join('/'));
       const av = cria('span', `avatar c${[...a.nome].reduce((s, l) => s + l.codePointAt(0), 0) % 6}`, [...a.nome][0].toUpperCase());

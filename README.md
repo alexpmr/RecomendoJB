@@ -33,8 +33,7 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 
 ## Avaliações
 
-Os comentários do site antigo não têm nota. O campo `estimativa` (1 a 5) de cada um é a leitura que o RecomendoJB fez do texto, com o mesmo critério para todos: 5, elogio forte ou recomendação clara; 4, elogio contido; 3, equilíbrio; 2, insatisfação com ressalva a favor; 1, só reclamação. Repetidos, perguntas e respostas do anunciante ficam sem o campo.
-No site ela aparece só somada, com o rótulo "Nota estimada pelo RecomendoJB", em bloco próprio. A página pública não fala em site antigo (pedido do Alex): comentários e avaliações ficam em uma lista só, do mais novo para o mais antigo. A estimativa nunca aparece ao lado do nome de quem escreveu, nem entra na média dos visitantes, nem nos dados estruturados. Comentários com 4 ou 5 somam no selo "N recomendações".
+O quadro de avaliação conta só as notas dadas pelos visitantes. Sem nenhuma, mostra o convite "Seja o primeiro a avaliar". Os comentários do site antigo não têm nota: `"positivo": true` marca os elogios, que levam o selo "Comentário positivo" e somam no selo "N recomendações". A página pública não fala em site antigo (pedido do Alex), e comentários e avaliações ficam em uma lista só.
 
 Cada anúncio tem um formulário com nota de 1 a 5 estrelas e comentário (`public/avaliar/`, PHP). A avaliação fica em `recomendojb-envios/avaliacoes` e só aparece no site depois de publicada na área administrativa (`/aprovar/`), na hora, sem pull request. Por ficar fora de `public_html`, ela sobrevive às publicações, mas não está no Git: conta com o backup da Hostinger. Os comentários do site antigo continuam nos arquivos dos anúncios, sem nota.
 

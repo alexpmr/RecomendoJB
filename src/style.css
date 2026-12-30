@@ -120,7 +120,7 @@ small{color:var(--suave)}
 .resumo{display:flex;align-items:center;gap:1.5rem}.resumo>p{margin:0}
 .barras{flex:1;max-width:26rem;display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .7rem;align-items:center;font-size:.88rem;line-height:1.35;font-variant-numeric:tabular-nums}
 .barra{height:.6rem;border-radius:1rem;background:linear-gradient(90deg,#fbbc04 var(--n),#e8eaed 0)}
-.total{display:grid;justify-items:center;gap:.35rem;text-align:center}.total strong{font-size:3.6rem;font-weight:500;line-height:1;color:#202124}.total .nota{font-size:1.2rem}.total span:last-child{font-size:.9rem;color:var(--suave)}
+.total{display:grid;justify-items:center;gap:.35rem;text-align:center}.total strong{font-size:3.6rem;font-weight:500;line-height:1;color:#202124}.total .nota{font-size:1.2rem}.total span:not(.nota){font-size:.9rem;color:var(--suave)}
 .chama{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;margin:1.25rem 0;padding:1rem 0;border-block:1px solid var(--linha);scroll-margin-top:1rem}.chama p{margin:0;line-height:1.4}
 .estrelas{display:flex;border:0;padding:0;margin:0;min-width:0}
 .estrelas button,.comentar .estrelas label{position:relative;width:auto;font-size:2.6rem;line-height:1;padding:.1rem .2rem;margin:0;background:none;border:0;color:#fbbc04;cursor:pointer}
@@ -206,10 +206,4 @@ body:has(.fixo) .rodape{padding-bottom:5.5rem}
 .selo{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;color:var(--verde);font-size:.92rem;font-weight:600}
 .selo::before{content:"";flex:none;width:.55em;height:.95em;margin:0 .15em .2em .2em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(40deg)}
 .selo a{color:inherit}
-/* nota estimada dos comentários sem estrelas: laranja do site, para não se confundir com as notas dadas pelos visitantes */
-.estimada{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .5rem;margin:0 0 .5rem;color:var(--azul);font-size:.92rem;font-weight:600;line-height:1.3}
-.estimada small{display:block;font-weight:400}
-.estimada .nota,.estimativa .nota{background-image:linear-gradient(90deg,var(--laranja) var(--n),#dadce0 0)}
-.estimativa{margin:0 0 1rem;padding:1rem;border:1px solid var(--linha);border-radius:8px}.estimativa>p{margin:0 0 .75rem;line-height:1.4}.estimativa>p:last-child{margin:.75rem 0 0}
-.estimativa .barra{background-image:linear-gradient(90deg,var(--laranja) var(--n),#e8eaed 0)}
-.resumo:not([hidden])+.estimativa{margin-top:1.25rem}
+.quem .selo{margin:0;font-size:.85rem}
