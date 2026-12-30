@@ -104,13 +104,9 @@ small{color:var(--suave)}
 .resumo{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;margin-bottom:1rem}.resumo>p{margin:0}
 .total{display:grid;justify-items:center;gap:.3rem}.total strong{font-size:2.8rem;line-height:1;color:var(--azul)}.total .nota{font-size:1.3rem}.total span:last-child{font-size:.9rem;color:var(--suave)}
 .barras{flex:1 1 220px;max-width:26rem;display:grid;grid-template-columns:auto 1fr auto;gap:.15rem .7rem;align-items:center;font-size:.88rem;font-variant-numeric:tabular-nums}
-.barras meter{width:100%;height:.6rem;background:var(--fundo);border:0;border-radius:4px;overflow:hidden;appearance:none}
-.barras meter::-webkit-meter-inner-element{display:block;height:.6rem}
-.barras meter::-webkit-meter-bar{display:block;height:.6rem;background:var(--fundo);border:0;border-radius:4px}
-.barras meter::-webkit-meter-optimum-value{height:100%;background:#e06c00;border-radius:4px}
-.barras meter::-moz-meter-bar{background:#e06c00;border-radius:4px}
 #avaliacoes>h3{margin-top:1.75rem}
 .painel>.fichas{margin-top:1.25rem}
+.barra{height:.6rem;border-radius:4px;background:linear-gradient(90deg,#e06c00 var(--n),var(--fundo) 0)}
 .escrito{white-space:pre-line;overflow-wrap:anywhere}
 #avaliar{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--linha)}#avaliar>*{margin-block:0}
 .comentar .estrelas{border:0;padding:0;min-width:0;display:flex}.estrelas legend{font-weight:600;padding:0}

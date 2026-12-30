@@ -69,8 +69,8 @@ if (avs) {
     const media = l.reduce((s, a) => s + a.nota, 0) / l.length, r = $('.resumo', avs), total = cria('div', 'total'), barras = cria('div', 'barras');
     total.append(cria('strong', '', virgula(media)), estrelas(+media.toFixed(1)), cria('span', '', quantas(l.length)));
     for (let n = 5; n; n--) {
-      const q = l.filter(a => a.nota === n).length, b = cria('meter', '');
-      b.max = l.length; b.value = q; b.setAttribute('aria-label', `${n} estrelas: ${q}`);
+      const q = l.filter(a => a.nota === n).length, b = cria('span', 'barra');
+      b.style.setProperty('--n', `${100 * q / l.length}%`); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${n} estrelas: ${q}`);
       barras.append(cria('span', '', n), b, cria('span', '', q));
     }
     r.replaceChildren(total, barras);
