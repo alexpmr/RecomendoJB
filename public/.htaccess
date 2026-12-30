@@ -22,7 +22,7 @@ Header set Referrer-Policy "strict-origin-when-cross-origin"
 <FilesMatch "\.(webp|png|mp4|woff2)$">
 Header set Cache-Control "public, max-age=2592000"
 </FilesMatch>
-<FilesMatch "\.json$">
+<FilesMatch "(\.json|^beacon\.js)$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>

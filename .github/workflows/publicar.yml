@@ -17,6 +17,8 @@ jobs:
         run: node build.mjs
       - name: Testar o formulário e o painel
         run: node testes/envio.mjs
+      - name: Testar as estatísticas
+        run: node testes/stats.mjs
       # A Hostinger publica o branch "publicado", que só tem as páginas prontas
       - name: Atualizar o branch publicado
         if: github.event_name == 'push'
