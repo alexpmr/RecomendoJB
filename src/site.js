@@ -62,6 +62,11 @@ if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m =>
   $('h3', c).after(p);
 })).catch(() => {});
 
+const haQuanto = d => { // "há 3 semanas", como no Google
+  const dias = Math.max(0, Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${d}T12:00`)) / 864e5)), f = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+  return dias < 7 ? f.format(-dias, 'day') : dias < 30 ? f.format(-Math.floor(dias / 7), 'week') : dias < 365 ? f.format(-Math.floor(dias / 30), 'month') : f.format(-Math.floor(dias / 365), 'year');
+};
+
 const avs = $('#avaliacoes');
 if (avs) {
   fetch(`/avaliar/?ad=${avs.dataset.ad}`).then(r => r.ok ? r.json() : []).then(l => {
@@ -73,19 +78,24 @@ if (avs) {
       b.style.setProperty('--n', `${100 * q / l.length}%`); b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${n} estrelas: ${q}`);
       barras.append(cria('span', '', n), b, cria('span', '', q));
     }
-    r.replaceChildren(total, barras);
-    $('.coments', avs).append(...l.map(a => {
-      const li = cria('li', ''), quem = cria('p', 'quem'), t = cria('time', '', a.data.split('-').reverse().join('/'));
-      t.dateTime = a.data; quem.append(cria('strong', '', a.nome), ' ', t);
-      li.append(quem, estrelas(a.nota), cria('p', 'escrito', a.texto));
+    r.replaceChildren(barras, total);
+    $('#lista-avaliacoes').append(...l.map(a => {
+      const li = cria('li', ''), quem = cria('p', 'quem'), p = cria('p', 'dada'), t = cria('time', '', haQuanto(a.data));
+      const av = cria('span', `avatar c${[...a.nome].reduce((s, l) => s + l.codePointAt(0), 0) % 6}`, [...a.nome][0].toUpperCase());
+      av.setAttribute('aria-hidden', 'true'); t.dateTime = a.data; t.title = a.data.split('-').reverse().join('/');
+      quem.append(av, cria('strong', '', a.nome)); p.append(estrelas(a.nota), t);
+      li.append(quem, p, cria('p', 'escrito', a.texto));
       return li;
     }));
     const h = $('.heroi .media a');
     h.href = '#avaliacoes'; h.replaceChildren(estrelas(+media.toFixed(1)), ` ${virgula(media)} · ${quantas(l.length)}`);
   }).catch(() => {});
 
-  const f = $('#avaliar'), estado = $('.estado', f), b = $('.botao', f);
-  f.addEventListener('input', () => { estado.textContent = ''; });
+  const chama = $('#avaliar'), janela = $('.avalia', avs), f = $('form', janela), estado = $('.estado', f), b = $('.botao:not(.claro)', f);
+  const palavra = () => { $('.palavra', f).textContent = $('[name=nota]:checked', f)?.dataset.t || ''; };
+  $$('button', chama).forEach(e => e.onclick = () => { f.elements.nota.value = e.value; palavra(); janela.showModal(); f.elements.nome.focus(); });
+  $('[data-fechar]', f).onclick = () => janela.close();
+  f.addEventListener('input', () => { estado.textContent = ''; palavra(); });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     if (b.disabled) return;
@@ -96,8 +106,9 @@ if (avs) {
     try {
       await posta('/avaliar/', { ...Object.fromEntries(new FormData(f)), ad: avs.dataset.ad });
       const ok = cria('div', 'aviso'); ok.tabIndex = -1; ok.setAttribute('role', 'status');
+      janela.close();
       ok.append(cria('h3', '', 'Avaliação recebida'), cria('p', '', 'Obrigado! Ela aparece aqui depois que o Alex aprovar.'));
-      f.replaceWith(ok); ok.focus();
+      chama.replaceWith(ok); ok.focus();
     } catch (x) {
       estado.textContent = x instanceof TypeError ? 'Sem conexão. Confira a internet e tente de novo.' : x.message;
       b.disabled = false;
