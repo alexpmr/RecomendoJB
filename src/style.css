@@ -105,9 +105,9 @@ small{color:var(--suave)}
 .total{display:grid;justify-items:center;gap:.3rem}.total strong{font-size:2.8rem;line-height:1;color:var(--azul)}.total .nota{font-size:1.3rem}.total span:last-child{font-size:.9rem;color:var(--suave)}
 .barras{flex:1 1 220px;max-width:26rem;display:grid;grid-template-columns:auto 1fr auto;gap:.15rem .7rem;align-items:center;font-size:.88rem;font-variant-numeric:tabular-nums}
 .barras meter{width:100%;height:.6rem;background:var(--fundo);border:0;border-radius:4px;overflow:hidden;appearance:none}
-.barras meter::-webkit-meter-inner-element{display:block}
-.barras meter::-webkit-meter-bar{height:.6rem;background:var(--fundo);border:0;border-radius:4px}
-.barras meter::-webkit-meter-optimum-value{background:#e06c00;border-radius:4px}
+.barras meter::-webkit-meter-inner-element{display:block;height:.6rem}
+.barras meter::-webkit-meter-bar{display:block;height:.6rem;background:var(--fundo);border:0;border-radius:4px}
+.barras meter::-webkit-meter-optimum-value{height:100%;background:#e06c00;border-radius:4px}
 .barras meter::-moz-meter-bar{background:#e06c00;border-radius:4px}
 #avaliacoes>h3{margin-top:1.75rem}
 .painel>.fichas{margin-top:1.25rem}
