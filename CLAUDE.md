@@ -14,7 +14,7 @@ Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione 
 Texto: o primeiro parágrafo diz o que a empresa faz (é o resumo nas listagens). Depois, seções com `h2`, como "Serviços", "Cardápio e preços", "Fotos" e "Vídeos". Sem emoji, sem frases em maiúsculas e sem repetir telefone, endereço ou horário que já estão nos campos.
 Preços: `<ul class="precos"><li><span>Item<small>detalhe</small></span><strong>R$ 10,00</strong></li></ul>`. Fotos com legenda: `<div class="legendas"><figure><img ...><figcaption>...</figcaption></figure></div>`. Cardápios em imagem, sob o título "Cardápio e preços", aparecem inteiros.
 
-Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
+Não invente dados do anunciante: o que faltar fica de fora. Avaliações com estrelas e respostas dos anunciantes não passam pelo repositório: o Alex aprova em `/aprovar/` (ver "Avaliações" no README).
 O endereço do anúncio é `/categoria/nome/`: a última parte da primeira categoria e o nome do arquivo. O build redireciona `/ad/nome/` (site antigo) e a categoria anterior para ele. Não mude o nome de um arquivo publicado nem os endereços `/cat/.../`: o Google já os conhece.
 
 Para desativar um anúncio, ponha `"inativo": true` nos dados dele: sai do ar sem apagar nada, e o endereço leva à categoria. Para reativar, tire a linha.
