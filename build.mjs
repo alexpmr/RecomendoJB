@@ -34,6 +34,7 @@ for (const a of todos) {
   if (!a.titulo) erros.push(`${a.slug}: falta o título`);
   if (!/^\d{4}-\d\d-\d\d$/.test(a.data)) erros.push(`${a.slug}: data deve ser AAAA-MM-DD`);
   if (!a.categorias?.length) erros.push(`${a.slug}: falta a categoria`);
+  if (a.nota_site !== undefined && ![1, 2, 3, 4, 5].includes(a.nota_site)) erros.push(`${a.slug}: "nota_site" vai de 1 a 5`);
   for (const c of a.categorias ?? []) if (!catPor[c]) erros.push(`${a.slug}: categoria inexistente "${c}"`);
   for (const [, u] of `src="${a.capa || ''}" ${a.corpo}`.matchAll(/(?:src|href)="(\/media\/[^"]+)"/g))
     if (!fs.existsSync('public' + decodeURI(u))) erros.push(`${a.slug}: arquivo não encontrado ${u}`);
@@ -159,9 +160,11 @@ function capa(a, alt = '') {
 // "recomenda": true nos comentários antigos claramente positivos; não são notas e não entram na média de estrelas
 const recomendam = l => (l || []).reduce((n, c) => n + (c.recomenda ? 1 : 0) + recomendam(c.respostas), 0);
 const selo = a => { const n = recomendam(a.comentarios); return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
+// "nota_site": nota dada pelo Alex como curador. Fica sempre com este nome e fora da média, da contagem e dos dados para o Google
+const notaSite = (a, porque) => a.nota_site ? `<p class="nota-site"><span class="nota" style="--n:${a.nota_site * 20}%" role="img" aria-label="${a.nota_site} de 5 estrelas">★★★★★</span> <span>Nota do RecomendoJB${porque ? '<small>com base nos comentários dos moradores</small>' : ''}</span></p>` : '';
 const card = a => `<article class="card" data-slug="${a.slug}"><a href="${urlAd(a)}">
 ${capa(a)}
-<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
+<div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${notaSite(a)}${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
@@ -211,7 +214,7 @@ function paginaAnuncio(a) {
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
   const corpo = `${trilha([[catPor[pai].nome, `/cat/${pai}/`], ...(c0 !== pai ? [[catPor[c0].nome, `/cat/${c0}/`]] : []), [a.titulo]])}
 <div class="duas"><article>
-<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${selo(a) ? `<p class="selo"><a href="#antigos">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
+<header class="perfil">${capa(a, `Foto principal de ${a.titulo}`)}<div class="quem-e"><p class="fichas">${a.categorias.map(c => `<a href="/cat/${c}/">${esc(catPor[c].nome)}</a>`).join('')}</p><h1>${tit(a.titulo)}</h1>${local ? `<p class="local">${esc(local)}</p>` : ''}${notaSite(a, true)}${selo(a) ? `<p class="selo"><a href="#antigos">${selo(a)}</a></p>` : ''}<p class="media"><a href="#avaliar">Avaliar este anunciante</a></p></div></header>
 <section class="caixa texto">${corpoAnuncio(a.corpo, a.titulo) || '<p>Entre em contato para saber mais.</p>'}
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
