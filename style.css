@@ -201,3 +201,8 @@ body:has(.fixo) .rodape{padding-bottom:5.5rem}
 .texto .galeria{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* recomendações por escrito, do site antigo */
+.selo{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;color:var(--verde);font-size:.92rem;font-weight:600}
+.selo::before{content:"";flex:none;width:.55em;height:.95em;margin:0 .15em .2em .2em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(40deg)}
+.selo a{color:inherit}
