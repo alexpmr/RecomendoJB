@@ -154,7 +154,8 @@ try {
         volta('/aprovar/#respostas');
       case 'apagar-resposta':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
-        mudarResposta($id, fn() => null); volta('/aprovar/#respostas');
+        mudarResposta($id, fn(?array $r) => ($r['situacao'] ?? '') === 'aprovada' ? throw new Recusado('Resposta publicada não sai por aqui.') : null); // evita clique por engano
+        volta('/aprovar/#respostas');
       case 'apagar-avaliacao':
         if (($_POST['certeza'] ?? '') !== 'sim') throw new Recusado('Marque "tenho certeza" para apagar.');
         decidirAvaliacao($id, false); volta('/aprovar/#avaliacoes');
@@ -183,8 +184,8 @@ try {
   $avs = avaliacoes();
   $textoResposta = fn(array $r): string => '<div class="resposta"><p><strong>Resposta do anunciante</strong> em ' . date('d/m/Y \à\s H:i', $r['criado']) . '</p><p>' . nl2br(h($r['texto'])) . '</p></div>';
   // numa avaliação publicada: a resposta que já existe ou como fazer o link chegar ao anunciante
-  $contatoAnunciante = function (string $id, array $a) use ($botao, $certeza, $textoResposta): string {
-    if ($r = $a['resposta'] ?? null) return $r['situacao'] === 'pendente' ? '<p><a href="#respostas">O anunciante respondeu e espera sua decisão.</a></p>' : $textoResposta($r) . '<div class="acoes">' . $botao('apagar-resposta', $id, 'Tirar a resposta', 'claro', $certeza) . '</div>';
+  $contatoAnunciante = function (string $id, array $a) use ($botao, $textoResposta): string {
+    if ($r = $a['resposta'] ?? null) return $r['situacao'] === 'pendente' ? '<p><a href="#respostas">O anunciante respondeu e espera sua decisão.</a></p>' : $textoResposta($r);
     if (!$c = anunciante($a['ad'])) return '';
     $v = $a['convite'] ?? [];
     $estado = isset($v['em']) ? 'O link para responder foi enviado para <strong>' . h($v['para']) . '</strong> em ' . date('d/m/Y \à\s H:i', $v['em']) . '.'
@@ -197,9 +198,9 @@ try {
     $iguais = count(array_filter($avs, fn($x) => $x['ad'] === $a['ad'] && $x['conexao'] === $a['conexao'])) - 1;
     $pendente = $a['situacao'] === 'pendente';
     return '<article class="caixa" id="a-' . h($id) . '"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
-      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '')
+      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '') . ($pendente ? '' : $contatoAnunciante($id, $a))
       . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
-      . '<div class="acoes">' . ($pendente ? $botao('publicar-avaliacao', $id, 'Publicar', 'zap') : '') . $botao('apagar-avaliacao', $id, $pendente ? 'Recusar e apagar' : 'Tirar do site', 'claro', $certeza) . '</div>' . ($pendente ? '' : $contatoAnunciante($id, $a)) . '</article>';
+      . '<div class="acoes">' . ($pendente ? $botao('publicar-avaliacao', $id, 'Publicar', 'zap') : '') . $botao('apagar-avaliacao', $id, $pendente ? 'Recusar e apagar' : 'Tirar do site', 'claro', $certeza) . '</div></article>';
   };
   $resposta = fn(string $id, array $a): string => '<article class="caixa"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> Avaliação de <strong>' . h($a['nome']) . '</strong></p>' . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '')
     . $textoResposta($a['resposta']) . '<div class="acoes">' . $botao('publicar-resposta', $id, 'Publicar resposta', 'zap', '<input type="hidden" name="versao" value="' . md5($a['resposta']['texto']) . '">') . $botao('apagar-resposta', $id, 'Recusar e apagar resposta', 'claro', $certeza) . '</div></article>';
