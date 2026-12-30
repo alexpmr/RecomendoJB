@@ -97,25 +97,38 @@ dt{font-weight:600;color:var(--azul)}dd{margin:0;overflow-wrap:anywhere}
 small{color:var(--suave)}
 
 /* avaliações */
-.nota{--n:100%;display:inline-block;line-height:1;letter-spacing:.05em;color:transparent;background:linear-gradient(90deg,#e06c00 var(--n),#c9ccd1 0);-webkit-background-clip:text;background-clip:text}
+.nota{--n:100%;display:inline-block;line-height:1;letter-spacing:.05em;color:transparent;background:linear-gradient(90deg,#fbbc04 var(--n),#dadce0 0);-webkit-background-clip:text;background-clip:text}
 .card .media{font-size:.9rem;font-weight:600;color:var(--azul);margin:0 0 .4rem}
 .heroi .media{margin-top:1rem}
-.heroi .media .nota{background-image:linear-gradient(90deg,#ffb27d var(--n),rgb(255 255 255/.4) 0)}
-.resumo{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem;margin-bottom:1rem}.resumo>p{margin:0}
-.total{display:grid;justify-items:center;gap:.3rem}.total strong{font-size:2.8rem;line-height:1;color:var(--azul)}.total .nota{font-size:1.3rem}.total span:last-child{font-size:.9rem;color:var(--suave)}
-.barras{flex:1 1 220px;max-width:26rem;display:grid;grid-template-columns:auto 1fr auto;gap:.15rem .7rem;align-items:center;font-size:.88rem;font-variant-numeric:tabular-nums}
+.heroi .media .nota{background-image:linear-gradient(90deg,#fbbc04 var(--n),rgb(255 255 255/.45) 0)}
+.resumo{display:flex;align-items:center;gap:1.5rem}.resumo>p{margin:0}
+.barras{flex:1;max-width:26rem;display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .7rem;align-items:center;font-size:.88rem;line-height:1.35;font-variant-numeric:tabular-nums}
+.barra{height:.6rem;border-radius:1rem;background:linear-gradient(90deg,#fbbc04 var(--n),#e8eaed 0)}
+.total{display:grid;justify-items:center;gap:.35rem;text-align:center}.total strong{font-size:3.6rem;font-weight:500;line-height:1;color:#202124}.total .nota{font-size:1.2rem}.total span:last-child{font-size:.9rem;color:var(--suave)}
+.chama{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;margin:1.25rem 0;padding:1rem 0;border-block:1px solid var(--linha);scroll-margin-top:1rem}.chama p{margin:0;line-height:1.4}
+.estrelas{display:flex;border:0;padding:0;margin:0;min-width:0}
+.estrelas button,.comentar .estrelas label{position:relative;width:auto;font-size:2.6rem;line-height:1;padding:.1rem .2rem;margin:0;background:none;border:0;color:#fbbc04;cursor:pointer}
+.estrelas button,.estrelas label:has(input:checked)~label,.estrelas:not(:has(:checked)) label{color:#c4c7cc}
+.estrelas button:hover,.estrelas button:has(~button:hover),.comentar .estrelas:hover label:hover,.comentar .estrelas:hover label:has(~label:hover){color:#fbbc04}
+.comentar .estrelas:hover label:hover~label{color:#c4c7cc}
+.estrelas input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.estrelas label:has(:focus-visible){outline:3px solid var(--azul);border-radius:4px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.avalia{width:min(32rem,100vw - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow:auto;border:0;border-radius:12px;padding:1.5rem;color:inherit;box-shadow:0 12px 40px rgb(0 0 0/.35)}
+.avalia::backdrop{background:rgb(32 33 36/.6)}
+.avalia form{margin:0;gap:.8rem}.avalia form>*{margin-block:0}
+.avalia h3{justify-self:center;text-align:center;font-size:1.3rem}.avalia .estrelas,.avalia .palavra{justify-self:center}.avalia .estrelas label{font-size:3rem}
+.palavra{min-height:1.6em;font-weight:600}
+.avalia .estado:empty{display:none}
+.avalia .acoes{justify-self:end}
+.avatar{display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;color:#fff;font-size:1.1rem;font-weight:500}
+.c0{background:#1a73e8}.c1{background:#188038}.c2{background:#c5221f}.c3{background:#8430ce}.c4{background:#b06000}.c5{background:#00796b}
+.quem{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .75rem;margin-bottom:.35rem!important}.quem time{margin:0}
+.dada{display:flex;align-items:center;gap:.6rem}.dada time{font-size:.88rem;color:var(--suave)}
+.escrito{white-space:pre-line;overflow-wrap:anywhere}
+#lista-avaliacoes li:first-child{border-top:0;padding-top:0}
 #avaliacoes>h3{margin-top:1.75rem}
 .painel>.fichas{margin-top:1.25rem}
-.barra{height:.6rem;border-radius:4px;background:linear-gradient(90deg,#e06c00 var(--n),var(--fundo) 0)}
-.escrito{white-space:pre-line;overflow-wrap:anywhere}
-#avaliar{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--linha)}#avaliar>*{margin-block:0}
-.comentar .estrelas{border:0;padding:0;min-width:0;display:flex}.estrelas legend{font-weight:600;padding:0}
-.comentar .estrelas label{width:auto;position:relative;cursor:pointer;font-size:2.3rem;line-height:1.1;padding-right:.35rem;color:#e06c00}
-.estrelas input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.estrelas label:has(input:checked)~label,.estrelas:not(:has(:checked)) label{color:#a9aeb6}
-.estrelas:hover label:hover,.estrelas:hover label:has(~label:hover){color:#e06c00}
-.estrelas:hover label:hover~label{color:#a9aeb6}
-.estrelas label:has(:focus-visible){outline:3px solid var(--azul);border-radius:4px}
 .estrelinhas{color:#b84a00;letter-spacing:.1em}
 aside .botao{display:block;margin-bottom:.7rem}
 .indicado{margin:.9rem 0 0}

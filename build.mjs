@@ -155,7 +155,9 @@ function corpoAnuncio(h) {
     .replace(/<video /g, '<video controls preload="metadata" playsinline ')
     .replace(/<a href="https?:/g, m => m.replace('<a ', '<a target="_blank" rel="noopener" '));
 }
-const comentario = c => `<li><p class="quem"><strong>${esc(c.autor)}</strong> <time datetime="${c.data}">${dataBR(c.data)}</time></p><p>${esc(c.texto).replace(/\n/g, '<br>')}</p>${c.respostas ? `<ol>${c.respostas.map(comentario).join('')}</ol>` : ''}</li>`;
+// a mesma conta está em src/site.js
+const avatar = n => `<span class="avatar c${[...n].reduce((s, l) => s + l.codePointAt(0), 0) % 6}" aria-hidden="true">${esc([...n.trim()][0].toUpperCase())}</span>`;
+const comentario = c => `<li><p class="quem">${avatar(c.autor)}<strong>${esc(c.autor)}</strong><time datetime="${c.data}">${dataBR(c.data)}</time></p><p>${esc(c.texto).replace(/\n/g, '<br>')}</p>${c.respostas ? `<ol>${c.respostas.map(comentario).join('')}</ol>` : ''}</li>`;
 const conta = l => l.reduce((n, c) => n + 1 + conta(c.respostas || []), 0);
 
 function paginaAnuncio(a) {
@@ -180,9 +182,10 @@ function paginaAnuncio(a) {
 <p class="publicado">Publicado em ${dataBR(a.data)}${a.tags ? ' · ' + a.tags.map(esc).join(', ') : ''}</p></section>
 <section class="caixa"><h2>Informações adicionais</h2><dl>${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
 <section class="caixa" id="avaliacoes" data-ad="${a.slug}"><h2>Avaliações</h2>
-<div class="resumo"><p>Este anunciante ainda não tem avaliações com estrelas.</p></div><ol class="coments"></ol>
-${com.length ? `<h3>Comentários (${conta(com)})</h3><ol class="coments">${com.map(comentario).join('')}</ol>` : ''}
-${avaliar()}</section>
+<div class="resumo"><p>Ainda não há avaliações com estrelas. Seja a primeira pessoa a avaliar.</p></div>
+${avaliar(a)}
+<ol class="coments" id="lista-avaliacoes"></ol>
+${com.length ? `<h3>Comentários do site antigo (${conta(com)})</h3><ol class="coments">${com.map(comentario).join('')}</ol>` : ''}</section>
 </article>
 <aside>
 <section class="caixa contato"><h2>Contato</h2>${zap.join('') || '<p>Veja os contatos nas informações do anúncio.</p>'}
@@ -199,15 +202,20 @@ ${zap[0] ? `<div class="fixo">${zap[0]}</div>` : ''}`;
   return layout({ titulo: a.titulo, descricao: corta(texto(a.corpo), 155) || undefined, url, corpo, img: a.capa || undefined, cat: c0, ld });
 }
 
-const avaliar = () => `<form class="comentar" id="avaliar" novalidate>
-<h3>Já usou este serviço? Avalie</h3>
-<fieldset class="estrelas"><legend>Sua nota</legend>${['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'].map((t, i) => `<label title="${t}"><input type="radio" name="nota" value="${i + 1}" required aria-label="${i + 1} de 5: ${t}"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+const NOTAS = ['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'];
+const avaliar = a => `<div class="chama" id="avaliar"><p><strong>Avalie e comente</strong><br>Toque nas estrelas para dar sua nota</p>
+<div class="estrelas">${NOTAS.map((t, i) => `<button type="button" value="${i + 1}" aria-label="Dar ${i + 1} de 5: ${t}">★</button>`).join('')}</div><noscript><p class="aviso">Ative o JavaScript do navegador para avaliar.</p></noscript></div>
+<dialog class="avalia" aria-labelledby="avalia-t"><form class="comentar" novalidate>
+<h3 id="avalia-t">${esc(a.titulo)}</h3>
+<fieldset class="estrelas"><legend class="oculto">Sua nota</legend>${NOTAS.map((t, i) => `<label title="${t}"><input type="radio" name="nota" value="${i + 1}" data-t="${t}" aria-label="${i + 1} de 5: ${t}"><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+<p class="palavra" aria-hidden="true"></p>
 <label>Seu nome <input name="nome" required maxlength="60" autocomplete="name"></label>
-<label>Comentário <small>(opcional)</small><textarea name="texto" rows="4" maxlength="1500" placeholder="Como foi o atendimento? O que você contratou?"></textarea></label>
-<label>WhatsApp ou e-mail <small>(opcional, só o Alex vê, para confirmar a avaliação)</small><input name="contato" maxlength="100"></label>
+<label>Comentário <small>(opcional)</small><textarea name="texto" rows="4" maxlength="1500" placeholder="Conte como foi a sua experiência"></textarea></label>
+<label>WhatsApp ou e-mail <small>(opcional, só o Alex vê, para confirmar)</small><input name="contato" maxlength="100"></label>
 <div class="armadilha" aria-hidden="true"><label>Não preencha <input name="site" tabindex="-1" autocomplete="off"></label></div>
-<button class="botao">Enviar avaliação</button><p class="estado" role="status"></p>
-<small>O nome, a nota e o comentário aparecem aqui depois que o Alex aprovar.</small><noscript><p class="aviso">Ative o JavaScript do navegador para avaliar.</p></noscript></form>`;
+<small>Seu nome, a nota e o comentário aparecem no site depois que o Alex aprovar.</small>
+<p class="estado" role="status"></p>
+<div class="acoes"><button type="button" class="botao claro" data-fechar>Cancelar</button><button class="botao">Enviar</button></div></form></dialog>`;
 
 // ---------- formulário "Como anunciar aqui" ----------
 const campo = (nome, rotulo, attrs = '', dica = '') => `<label>${rotulo}${/required/.test(attrs) ? '' : ' <small>(opcional)</small>'}${dica ? `<small class="dica">${dica}</small>` : ''}<input name="${nome}" ${attrs}></label>`;
