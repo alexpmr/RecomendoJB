@@ -5,3 +5,5 @@ senha.hash
 recomendojb-envios/
 email.txt
 codigo.txt
+/public/stats/dados/*
+!/public/stats/dados/.htaccess

@@ -141,6 +141,7 @@ ${corpo}
 <footer class="rodape"><div class="larg"><p>${LEMA}</p>
 <p>© ${new Date().getFullYear()} www.RecomendoJB.com.br | Todos os direitos reservados</p></div></footer>
 <script src="${JS}" defer></script>
+<script src="/stats/beacon.js" defer></script>
 </body>
 </html>
 `;
@@ -288,6 +289,9 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync('public', OUT, { recursive: true });
 if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválido em content/site.json');
 fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}]];\n`);
+// títulos e datas dos comentários (sem as respostas) para o painel /stats/
+const php = s => `'${String(s).replace(/[\\']/g, '\\$&')}'`;
+fs.writeFileSync(`${OUT}/stats/anuncios.php`, `<?php return [${ads.map(a => `'${a.slug}' => [${php(a.titulo)}, '${urlAd(a)}', [${(a.comentarios || []).map(c => php(c.data)).join(', ')}]]`).join(',\n')}];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
 
 grava('/', layout({ url: '/', descricao: `${ads.length} empresas e profissionais do Jardim Botânico, em Brasília, indicados por moradores: gastronomia, casa, saúde, animais, festas e mais.`, antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
@@ -317,5 +321,5 @@ grava('/busca.json', JSON.stringify(ads.map(a => ({ s: a.slug, c: a.categorias,
   t: norm([a.titulo, ...a.categorias.flatMap(c => [catPor[c].nome, catPor[c].busca || '', catPor[c.split('/')[0]].nome]), ...(a.tags || []), texto(a.corpo)].join(' ')),
   l: norm([a.endereco, a.bairro, a.cidade, a.estado, a.cep].filter(Boolean).join(' ')) }))), false);
 grava('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}</urlset>\n`, false);
-grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nSitemap: ${SITE}/sitemap.xml\n`, false);
+grava('/robots.txt', `User-agent: *\nDisallow: /aprovar/\nDisallow: /envio/\nDisallow: /stats/\nSitemap: ${SITE}/sitemap.xml\n`, false);
 console.log(`Pronto: ${ads.length} anúncios, ${vivas.length} categorias, ${urls.length} páginas em ${OUT}/`);
