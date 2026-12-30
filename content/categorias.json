@@ -6,31 +6,38 @@
  },
  {
   "slug": "animais/adestrador",
-  "nome": "Adestrador/Pet Sitter"
+  "nome": "Adestrador/Pet Sitter",
+  "icone": "dog"
  },
  {
   "slug": "animais/banho-e-tosa-em-casa",
-  "nome": "Banho e Tosa em casa"
+  "nome": "Banho e Tosa em casa",
+  "icone": "shower-head"
  },
  {
   "slug": "animais/clinica-veterinaria",
-  "nome": "Clínica Veterinária"
+  "nome": "Clínica Veterinária",
+  "icone": "stethoscope"
  },
  {
   "slug": "animais/hospedagem",
-  "nome": "Hospedagem"
+  "nome": "Hospedagem",
+  "icone": "bed"
  },
  {
   "slug": "animais/pet-shop",
-  "nome": "Pet Shop"
+  "nome": "Pet Shop",
+  "icone": "shopping-bag"
  },
  {
   "slug": "animais/racao",
-  "nome": "Ração"
+  "nome": "Ração",
+  "icone": "bone"
  },
  {
   "slug": "animais/veterinario",
-  "nome": "Veterinário"
+  "nome": "Veterinário",
+  "icone": "stethoscope"
  },
  {
   "slug": "assistencia",
@@ -85,7 +92,8 @@
  },
  {
   "slug": "casa-e-jardim/diarista",
-  "nome": "Diaristas/Faxineiras"
+  "nome": "Diaristas/Faxineiras",
+  "icone": "spray-can"
  },
  {
   "slug": "casa-e-jardim/eletrica",
@@ -117,7 +125,8 @@
  },
  {
   "slug": "casa-e-jardim/reformas-e-obras",
-  "nome": "Reformas e obras"
+  "nome": "Reformas e obras",
+  "icone": "hammer"
  },
  {
   "slug": "casa-e-jardim/sofas-tapetes-e-carpetes",
@@ -275,7 +284,8 @@
  },
  {
   "slug": "liberais/motorista-por-aplicativo",
-  "nome": "Motorista por aplicativo"
+  "nome": "Motorista por aplicativo",
+  "icone": "car"
  },
  {
   "slug": "beleza",
@@ -296,7 +306,8 @@
  },
  {
   "slug": "beleza/fisioterapia",
-  "nome": "Fisioterapia"
+  "nome": "Fisioterapia",
+  "icone": "heart-pulse"
  },
  {
   "slug": "beleza/ginecologista",
