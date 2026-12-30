@@ -1,0 +1,351 @@
+[
+ {
+  "slug": "animais",
+  "nome": "Animais",
+  "icone": "paw-print"
+ },
+ {
+  "slug": "animais/adestrador",
+  "nome": "Adestrador/Pet Sitter"
+ },
+ {
+  "slug": "animais/banho-e-tosa-em-casa",
+  "nome": "Banho e Tosa em casa"
+ },
+ {
+  "slug": "animais/clinica-veterinaria",
+  "nome": "Clínica Veterinária"
+ },
+ {
+  "slug": "animais/hospedagem",
+  "nome": "Hospedagem"
+ },
+ {
+  "slug": "animais/pet-shop",
+  "nome": "Pet Shop"
+ },
+ {
+  "slug": "animais/racao",
+  "nome": "Ração"
+ },
+ {
+  "slug": "animais/veterinario",
+  "nome": "Veterinário"
+ },
+ {
+  "slug": "assistencia",
+  "nome": "Assistência Técnica",
+  "icone": "wrench"
+ },
+ {
+  "slug": "assistencia/eletrodomesticos",
+  "nome": "Eletrodomésticos"
+ },
+ {
+  "slug": "assistencia/fogao",
+  "nome": "Fogão"
+ },
+ {
+  "slug": "assistencia/geladeira-e-freezer",
+  "nome": "Geladeira e Freezer"
+ },
+ {
+  "slug": "assistencia/lavadora-de-roupa",
+  "nome": "Lavadora de Roupa"
+ },
+ {
+  "slug": "automoveis",
+  "nome": "Automóveis",
+  "icone": "car"
+ },
+ {
+  "slug": "casa-e-jardim",
+  "nome": "Casa e Jardim",
+  "icone": "house"
+ },
+ {
+  "slug": "casa-e-jardim/alarme-residencial",
+  "nome": "Alarme Residencial"
+ },
+ {
+  "slug": "casa-e-jardim/ar-condicionado",
+  "nome": "Ar-condicionado"
+ },
+ {
+  "slug": "casa-e-jardim/automacao-residencial",
+  "nome": "Automação Residencial"
+ },
+ {
+  "slug": "casa-e-jardim/camera-de-seguranca",
+  "nome": "Câmera de segurança"
+ },
+ {
+  "slug": "casa-e-jardim/dedetizacao",
+  "nome": "Dedetização"
+ },
+ {
+  "slug": "casa-e-jardim/diarista",
+  "nome": "Diaristas/Faxineiras"
+ },
+ {
+  "slug": "casa-e-jardim/eletrica",
+  "nome": "Elétrica"
+ },
+ {
+  "slug": "casa-e-jardim/energia-solar",
+  "nome": "Energia Solar"
+ },
+ {
+  "slug": "casa-e-jardim/grama",
+  "nome": "Grama (venda e serviço)"
+ },
+ {
+  "slug": "casa-e-jardim/interfone",
+  "nome": "Interfone"
+ },
+ {
+  "slug": "casa-e-jardim/jardinagem",
+  "nome": "Jardinagem"
+ },
+ {
+  "slug": "casa-e-jardim/marcenaria",
+  "nome": "Marcenaria"
+ },
+ {
+  "slug": "casa-e-jardim/portao-eletronico",
+  "nome": "Portão Eletrônico"
+ },
+ {
+  "slug": "casa-e-jardim/reformas-e-obras",
+  "nome": "Reformas e obras"
+ },
+ {
+  "slug": "casa-e-jardim/sofas-tapetes-e-carpetes",
+  "nome": "Sofás, tapetes e carpetes"
+ },
+ {
+  "slug": "casa-e-jardim/toldos",
+  "nome": "Toldos e Persianas"
+ },
+ {
+  "slug": "educacao",
+  "nome": "Educação",
+  "icone": "graduation-cap"
+ },
+ {
+  "slug": "educacao/reforco-escolar",
+  "nome": "Reforço Escolar"
+ },
+ {
+  "slug": "gastronomia",
+  "nome": "Gastronomia",
+  "icone": "utensils"
+ },
+ {
+  "slug": "gastronomia/buffet",
+  "nome": "Buffet"
+ },
+ {
+  "slug": "gastronomia/cachorro-quente",
+  "nome": "Cachorro Quente"
+ },
+ {
+  "slug": "gastronomia/cafes",
+  "nome": "Cafés"
+ },
+ {
+  "slug": "gastronomia/cervejas-artesanais",
+  "nome": "Cervejas Artesanais"
+ },
+ {
+  "slug": "gastronomia/cestas-especiais",
+  "nome": "Cestas especiais"
+ },
+ {
+  "slug": "gastronomia/chef-de-cozinha",
+  "nome": "Chef de Cozinha"
+ },
+ {
+  "slug": "gastronomia/churrasco",
+  "nome": "Churrasco"
+ },
+ {
+  "slug": "gastronomia/comida-italiana",
+  "nome": "Comida Italiana"
+ },
+ {
+  "slug": "gastronomia/comida-japonesa",
+  "nome": "Comida Japonesa"
+ },
+ {
+  "slug": "gastronomia/oriental",
+  "nome": "Comida Oriental"
+ },
+ {
+  "slug": "gastronomia/fit",
+  "nome": "Comidas Saudáveis"
+ },
+ {
+  "slug": "gastronomia/confeitaria",
+  "nome": "Confeitaria"
+ },
+ {
+  "slug": "gastronomia/congelados",
+  "nome": "Congelados"
+ },
+ {
+  "slug": "gastronomia/defumados-e-curados",
+  "nome": "Defumados e Curados"
+ },
+ {
+  "slug": "gastronomia/hamburguer-e-lanches",
+  "nome": "Hambúrguer e lanches"
+ },
+ {
+  "slug": "gastronomia/jantinha",
+  "nome": "Jantinha"
+ },
+ {
+  "slug": "gastronomia/mel-e-derivados",
+  "nome": "Mel e derivados"
+ },
+ {
+  "slug": "gastronomia/mercearia",
+  "nome": "Mercearia"
+ },
+ {
+  "slug": "gastronomia/pescados",
+  "nome": "Pescados"
+ },
+ {
+  "slug": "gastronomia/pizzaria",
+  "nome": "Pizzaria"
+ },
+ {
+  "slug": "gastronomia/paes-artesanais",
+  "nome": "Pães Artesanais"
+ },
+ {
+  "slug": "gastronomia/comida-tradicional-e-vegana",
+  "nome": "Restaurante por quilo"
+ },
+ {
+  "slug": "gastronomia/salgados",
+  "nome": "Salgados"
+ },
+ {
+  "slug": "grafica-e-identidade-visual",
+  "nome": "Gráfica e identidade visual",
+  "icone": "palette"
+ },
+ {
+  "slug": "lazer-e-festa",
+  "nome": "Lazer, música e festa",
+  "icone": "music"
+ },
+ {
+  "slug": "presentes",
+  "nome": "Presentes e Brindes",
+  "icone": "gift"
+ },
+ {
+  "slug": "liberais",
+  "nome": "Profissionais Liberais",
+  "icone": "briefcase"
+ },
+ {
+  "slug": "liberais/adv",
+  "nome": "Advocacia"
+ },
+ {
+  "slug": "liberais/arquiteto",
+  "nome": "Arquiteto"
+ },
+ {
+  "slug": "liberais/corretores",
+  "nome": "Corretores"
+ },
+ {
+  "slug": "liberais/corretores-de-seguros",
+  "nome": "Corretores de Seguros"
+ },
+ {
+  "slug": "liberais/fotografia",
+  "nome": "Fotografia"
+ },
+ {
+  "slug": "liberais/motorista-por-aplicativo",
+  "nome": "Motorista por aplicativo"
+ },
+ {
+  "slug": "beleza",
+  "nome": "Saúde e Beleza",
+  "icone": "heart-pulse"
+ },
+ {
+  "slug": "beleza/barbeiro",
+  "nome": "Barbeiro"
+ },
+ {
+  "slug": "beleza/cabelereiro",
+  "nome": "Cabelereiro"
+ },
+ {
+  "slug": "beleza/esteticista",
+  "nome": "Esteticista"
+ },
+ {
+  "slug": "beleza/fisioterapia",
+  "nome": "Fisioterapia"
+ },
+ {
+  "slug": "beleza/ginecologista",
+  "nome": "Ginecologista"
+ },
+ {
+  "slug": "beleza/maquiagem",
+  "nome": "Maquiagem"
+ },
+ {
+  "slug": "beleza/odontologia",
+  "nome": "Odontologia"
+ },
+ {
+  "slug": "beleza/oftalmologia",
+  "nome": "Oftalmologia"
+ },
+ {
+  "slug": "beleza/sobrancelhas",
+  "nome": "Sobrancelhas"
+ },
+ {
+  "slug": "beleza/spa-e-estetica",
+  "nome": "Spa e Estética"
+ },
+ {
+  "slug": "beleza/suplementos",
+  "nome": "Suplementos"
+ },
+ {
+  "slug": "transporte",
+  "nome": "Transporte",
+  "icone": "bus"
+ },
+ {
+  "slug": "transporte/agencia-de-viagens",
+  "nome": "Agência de Viagens"
+ },
+ {
+  "slug": "vestuario",
+  "nome": "Vestuário",
+  "icone": "shirt"
+ },
+ {
+  "slug": "vestuario/atelie",
+  "nome": "Ateliê"
+ },
+ {
+  "slug": "vestuario/brecho",
+  "nome": "Brechó"
+ }
+]

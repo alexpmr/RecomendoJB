@@ -1,0 +1,13 @@
+# RecomendoJB
+
+Os anúncios são inseridos só pelo Alex, por pedidos em português ("adicione o anúncio X, WhatsApp Y, categoria Z").
+
+## Novo anúncio
+1. Crie `content/anuncios/<nome-sem-acento>.html`: dados em JSON entre duas linhas `---`, depois a descrição em HTML simples (`p`, `h2`, `h3`, `ul`, `img`, `video`).
+   Obrigatórios: `titulo`, `data` (AAAA-MM-DD), `categorias` (slugs de `content/categorias.json`; a primeira é a principal).
+   Opcionais: `capa`, `whatsapp`, `endereco`, `bairro`, `cidade`, `estado`, `cep`, `mapa` (link), `instagram`, `facebook`, `horario`, `pagamento`, `indicado_por`, `tags`, `comentarios` (`autor`, `data`, `texto`, `respostas`).
+2. Fotos em `public/media/AAAA/MM/`, em `.webp` com no máximo 1400 px. Vídeos em `.mp4` H.264, de preferência abaixo de 20 MB. Fotos seguidas viram galeria sozinhas.
+3. Rode `node build.mjs`. Se ele apontar erro, corrija antes de publicar.
+
+Não invente dados do anunciante: o que faltar fica de fora. Comentários recebidos por e-mail entram em `comentarios`.
+Não mude os endereços `/ad/.../` e `/cat/.../`: são os mesmos do site antigo e o Google já os conhece.
