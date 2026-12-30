@@ -206,7 +206,9 @@ body:has(.fixo) .rodape{padding-bottom:5.5rem}
 .selo{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;color:var(--verde);font-size:.92rem;font-weight:600}
 .selo::before{content:"";flex:none;width:.55em;height:.95em;margin:0 .15em .2em .2em;border:solid currentColor;border-width:0 .17em .17em 0;transform:rotate(40deg)}
 .selo a{color:inherit}
-/* nota do curador: laranja do site, para não se confundir com as avaliações dos visitantes */
-.nota-site{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .5rem;margin:0 0 .5rem;color:var(--azul);font-size:.92rem;font-weight:600;line-height:1.3}
-.nota-site .nota{background-image:linear-gradient(90deg,var(--laranja) var(--n),#dadce0 0)}
-.nota-site small{display:block;color:var(--suave);font-weight:400}
+/* nota estimada dos comentários antigos: laranja do site, para não se confundir com as avaliações dos visitantes */
+.estimada{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .5rem;margin:0 0 .5rem;color:var(--azul);font-size:.92rem;font-weight:600;line-height:1.3}
+.estimada small{display:block;font-weight:400}
+.estimada .nota,.estimativa .nota{background-image:linear-gradient(90deg,var(--laranja) var(--n),#dadce0 0)}
+.estimativa{margin:0 0 1rem;padding:1rem;border:1px solid var(--linha);border-radius:8px}.estimativa>p{margin:0 0 .75rem;line-height:1.4}.estimativa>p:last-child{margin:.75rem 0 0}
+.estimativa .barra{background-image:linear-gradient(90deg,var(--laranja) var(--n),#e8eaed 0)}
