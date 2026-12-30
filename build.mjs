@@ -81,11 +81,11 @@ function tamanho(f) { // largura e altura de um .webp
   if (k === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-const LOGO = tamanho('public/img/logo.webp');
+const LOGO = tamanho('public/img/topo.webp'), LOGO_CEL = tamanho('public/img/topo-celular.webp');
 // prévia do link no WhatsApp: com o logo inteiro no centro, nenhum recorte corta o nome
 function imagemSocial(img) {
   const [l, a] = img ? tamanho('public' + decodeURI(img)) : [1200, 630];
-  return `<meta property="og:image" content="${SITE}${esc(img || '/img/compartilhar.jpg')}"><meta property="og:image:width" content="${l}"><meta property="og:image:height" content="${a}">`;
+  return `<meta property="og:image" content="${SITE}${esc(img || '/img/compartilhar-2.jpg')}"><meta property="og:image:width" content="${l}"><meta property="og:image:height" content="${a}">`;
 }
 const NAV = [['/#categorias', 'Categorias'], ['/ad/', 'Todos os anúncios'], ['/sobre-este-site/', 'Como anunciar aqui']];
 const opcoes = sel => '<option value="">Todas as categorias</option>' + cats.map(c =>
@@ -110,11 +110,10 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
-<header class="topo"><div class="larg">
-<a class="logo" href="/"><img src="/img/logo.webp" width="${LOGO[0]}" height="${LOGO[1]}" alt="RecomendoJB. ${LEMA}"></a>
-<nav aria-label="Principal">${NAV.map(([h, n]) => `<a href="${h}"${h === url ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
-</div></header>
-<div class="faixa"></div>
+<header class="topo">
+<a class="logo larg" href="/"><picture><source media="(max-width:640px)" srcset="/img/topo-celular.webp" width="${LOGO_CEL[0]}" height="${LOGO_CEL[1]}"><img src="/img/topo.webp" width="${LOGO[0]}" height="${LOGO[1]}" alt="RecomendoJB. ${LEMA}"></picture></a>
+<nav aria-label="Principal"><div class="larg">${NAV.map(([h, n]) => `<a href="${h}"${h === url ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div></nav>
+</header>
 ${antes}
 <main id="conteudo" class="larg">
 <form class="busca" action="/ad/" role="search">
@@ -150,10 +149,12 @@ ${capa(a)}
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
-const blocoCats = () => `<div class="cats">${pais.map(p => {
-  const li = c => `<li><a href="/cat/${c.slug}/">${esc(c.nome)}</a> <b>${naCat(c.slug).length}</b></li>`, f = filhas(p.slug).map(li);
-  const corte = f.length > 8 ? 7 : f.length;
-  return `<section class="catg"><h3><a href="/cat/${p.slug}/">${icone(p)}<span>${esc(p.nome)}</span></a> <b>${naCat(p.slug).length}</b></h3>${f.length ? `<div class="subs"><ul>${f.slice(0, corte).join('')}</ul>${f.length > corte ? `<details><summary>Mais ${f.length - corte} em ${esc(p.nome)}</summary><ul>${f.slice(corte).join('')}</ul></details>` : ''}</div>` : ''}</section>`;
+// ordem que deixa as colunas da página inicial com alturas parecidas; categoria nova entra no fim
+const ORDEM = ['animais', 'assistencia', 'automoveis', 'grafica-e-identidade-visual', 'lazer-e-festa', 'casa-e-jardim', 'educacao', 'transporte', 'gastronomia', 'vestuario', 'liberais', 'beleza', 'presentes'];
+const lugar = p => (ORDEM.indexOf(p.slug) + 1) || 99;
+const blocoCats = () => `<div class="cats">${pais.toSorted((a, b) => lugar(a) - lugar(b)).map(p => {
+  const li = c => `<li><a href="/cat/${c.slug}/">${esc(c.nome).replaceAll('/', '/<wbr>')}</a> <b>${naCat(c.slug).length}</b></li>`, f = filhas(p.slug).map(li);
+  return `<section class="catg"><h3><a href="/cat/${p.slug}/">${icone(p)}<span>${esc(p.nome)}</span></a> <b>${naCat(p.slug).length}</b></h3>${f.length ? `<div class="subs"><ul>${f.join('')}</ul></div>` : ''}</section>`;
 }).join('\n')}</div>`;
 
 function corpoAnuncio(h, titulo) {
