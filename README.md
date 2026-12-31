@@ -31,6 +31,10 @@ O formulário de `/sobre-este-site/` envia para `public/envio/` (PHP). Os pedido
 2. **Decisão:** em `/aprovar/`, "Aprovar" gera uma frase com um link privado, válido por 7 dias, para colar na conversa com o Claude. "Recusar e apagar" elimina dados e arquivos.
 3. **Limpeza:** envios abandonados somem em 1 dia e aprovados em 90 dias.
 
+## Ordem dos anúncios nas categorias
+
+Quem abre uma categoria escolhe entre "Mais comentados" (padrão: comentários do anúncio, sem as respostas, mais avaliações publicadas), "Melhor pontuação" (média das estrelas; empate: mais avaliações; sem nota, no fim) e "Ordem alfabética". O build já grava as páginas por comentários, e o `site.js` reordena com as avaliações. O mesmo seletor aparece na busca com categoria escolhida; "Todos os anúncios" segue do mais recente ao mais antigo.
+
 ## Avaliações
 
 O quadro de avaliação conta só as notas dadas pelos visitantes. Sem nenhuma, mostra o convite "Seja o primeiro a avaliar". Os comentários do site antigo não têm nota: `"positivo": true` marca os elogios, que levam o selo "Comentário positivo" e somam no selo "N recomendações". A página pública não fala em site antigo (pedido do Alex), e comentários e avaliações ficam em uma lista só.

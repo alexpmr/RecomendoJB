@@ -69,6 +69,9 @@ input,select,textarea{width:100%;min-width:0;font:inherit;color:inherit;backgrou
 .trilha+.bloco{margin-top:0}
 .fichas{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.5rem}
 .fichas a{background:#fff;color:var(--azul);text-decoration:none;border-radius:6px;padding:.35rem .75rem;box-shadow:var(--sombra)}
+.ordem{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;margin:0 0 1.25rem;font-weight:600;color:var(--azul)}
+.ordem select{width:auto;background:#fff;font-weight:400;color:var(--texto)}
+@media(scripting:none){.ordem{display:none}}
 
 /* anúncio */
 .duas{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.75rem;align-items:start}
