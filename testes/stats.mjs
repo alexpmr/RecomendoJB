@@ -54,6 +54,16 @@ try {
   d = (await painel('?per=hoje'))[0];
   assert.equal(soma(d.comentados), total + 1); assert.deepEqual(d.comentados.find(r => r.k === url), { k: url, title: d.tabs.anuncio[0].title, n: 1, np: 1, ult: hoje });
 
+  // categorias: página aberta, busca e anúncios vistos
+  const [sub] = JSON.parse(fs.readFileSync('content/categorias.json', 'utf8')).filter(c => c.slug.includes('/') && !url.startsWith(`/${c.slug.split('/')[1]}/`));
+  await manda(pagina(`/cat/${sub.slug}/`, 'bbbbbbbb1')); await manda(pagina('/ad/', 'bbbbbbbb2'), '200.9.9.9');
+  for (const c of ['nao-existe', "' OR 1", sub.slug]) await manda({ i: 'bbbbbbbb2', c });
+  d = (await painel())[0];
+  const { procura, visita } = d.categorias;
+  assert.deepEqual(procura.map(r => [r.k, r.title, r.n, r.pag, r.bus, r.v]), [[`/cat/${sub.slug}/`, sub.nome, 2, 1, 1, 2]]);
+  assert.ok(procura[0].pai);
+  assert.equal(visita.length, 1); assert.equal(visita[0].k.split('/').at(-2), url.split('/')[1]); assert.deepEqual([visita[0].n, visita[0].v], [2, 2]);
+
   await manda({ ...pagina('/x/', 'aaaaaaaa9'), t: '</script><script>alert(1)</script>' });
   assert.doesNotMatch((await painel())[1], /<script>alert/);
   await painel('?per=' + encodeURIComponent("'") + '&f[city]=' + encodeURIComponent("' OR 1=1") + '&de=x');

@@ -297,6 +297,7 @@ if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválid
 // contatos: para mandar ao anunciante o link de resposta às avaliações
 const php = s => `'${String(s).replace(/[\\']/g, '\\$&')}'`;
 fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'site' => ${php(SITE)}, 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}],\n'contatos' => [${ads.map(a => `'${a.slug}' => ['titulo' => ${php(a.titulo)}, 'email' => ${php((a.email || '').trim())}, 'fone' => '${telefones(a.whatsapp).find(t => t.length === 11) || ''}']`).join(',\n')}]];\n`);
+fs.writeFileSync(`${OUT}/stats/categorias.php`, `<?php return [${cats.map(c => `'${c.slug}' => [${php(c.nome)}, ${php(c.slug.includes('/') ? catPor[c.slug.split('/')[0]].nome : '')}]`).join(',\n')}];\n`);
 // títulos e datas dos comentários (sem as respostas) para o painel /stats/
 fs.writeFileSync(`${OUT}/stats/anuncios.php`, `<?php return [${ads.map(a => `'${a.slug}' => [${php(a.titulo)}, '${urlAd(a)}', [${(a.comentarios || []).map(c => php(c.data)).join(', ')}]]`).join(',\n')}];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
