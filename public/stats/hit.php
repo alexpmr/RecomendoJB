@@ -17,6 +17,14 @@ try {
         exit;
     }
 
+    // categoria procurada na busca do site
+    if ($pvid && isset($_POST['c']) && !isset($_POST['p'])) {
+        $c = $_POST['c'];
+        if (is_string($c) && isset((require __DIR__ . '/categorias.php')[$c]))
+            db()->prepare('UPDATE hits SET busca=? WHERE pvid=? AND t>=?')->execute([$c, $pvid, date('Y-m-d H:i:s', time() - 7200)]);
+        exit;
+    }
+
     $path = substr((string)($_POST['p'] ?? ''), 0, 300);
     if ($path === '' || $path[0] !== '/' || !is_page_path($path)) exit;
     $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 400);

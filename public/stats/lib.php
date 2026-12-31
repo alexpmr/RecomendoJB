@@ -48,7 +48,7 @@ function db(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)');
     // colunas acrescentadas depois da primeira versão
     $cols = array_column($pdo->query('PRAGMA table_info(hits)')->fetchAll(), 'name');
-    foreach (['title' => 'TEXT', 'pvid' => 'TEXT', 'dur' => 'INTEGER'] as $c => $type)
+    foreach (['title' => 'TEXT', 'pvid' => 'TEXT', 'dur' => 'INTEGER', 'busca' => 'TEXT'] as $c => $type)
         if (!in_array($c, $cols, true)) $pdo->exec("ALTER TABLE hits ADD COLUMN $c $type");
     $pdo->exec('CREATE INDEX IF NOT EXISTS hits_pvid ON hits(pvid) WHERE pvid IS NOT NULL');
     return $pdo;

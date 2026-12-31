@@ -144,10 +144,32 @@ foreach ($ads as $s => [$titulo, $url, $datas]) {
 }
 usort($comentados, fn($a, $b) => [$b['n'], $b['ult'], $a['title']] <=> [$a['n'], $a['ult'], $b['title']]);
 
+// ---------------- Categorias ----------------
+$cats = require __DIR__ . '/categorias.php'; // gerado pelo build: categoria => [nome, categoria principal]
+$procura = []; $visita = [];
+$soma = function (array &$t, string $c, string $tipo, array $r) use ($cats): void {
+    $t[$c] ??= ['k' => "/cat/$c/", 'title' => $cats[$c][0], 'pai' => $cats[$c][1], 'n' => 0, 'pag' => 0, 'bus' => 0, 'vids' => []];
+    $t[$c]['n'] += $r['pv']; $t[$c][$tipo] += $r['pv']; $t[$c]['vids'][$r['vid']] = 1;
+};
+foreach (q("SELECT path, busca, vid, COUNT(*) pv FROM hits WHERE $W GROUP BY path, busca, vid", $p) as $r) {
+    if ($r['busca'] !== null && isset($cats[$r['busca']])) $soma($procura, $r['busca'], 'bus', $r);
+    if (preg_match('#^/cat/([a-z0-9/-]+?)/?$#', $r['path'], $m)) { if (isset($cats[$m[1]])) $soma($procura, $m[1], 'pag', $r); }
+    elseif (preg_match('#^/[a-z0-9-]+/([a-z0-9-]+)/?$#', $r['path'], $m) && isset($ads[$m[1]])) {
+        $pasta = explode('/', $ads[$m[1]][1])[1]; // o endereço do anúncio começa pela última parte da categoria principal
+        foreach ($cats as $c => $_) if (basename((string)$c) === $pasta) { $soma($visita, (string)$c, 'pag', $r); break; }
+    }
+}
+$ordena = function (array $t): array {
+    $t = array_map(fn($r) => ['v' => count($r['vids'])] + array_diff_key($r, ['vids' => 1]), array_values($t));
+    usort($t, fn($a, $b) => [$b['n'], $b['v'], $a['title']] <=> [$a['n'], $a['v'], $b['title']]);
+    return $t;
+};
+$categorias = ['procura' => $ordena($procura), 'visita' => $ordena($visita)];
+
 $total = q("SELECT COUNT(*) n, MIN(t) a, MAX(t) b FROM hits WHERE src='js' AND bot=0", [])[0];
 $geoOk = is_file(geo_file());
 
-$data = ['serie' => $serieOut, 'g' => $g, 'heat' => $heat, 'tabs' => $tabs, 'mapa' => $mapa, 'recentes' => $recentes, 'comentados' => $comentados, 'multiDia' => $dias > 1];
+$data = ['serie' => $serieOut, 'g' => $g, 'heat' => $heat, 'tabs' => $tabs, 'mapa' => $mapa, 'recentes' => $recentes, 'comentados' => $comentados, 'categorias' => $categorias, 'multiDia' => $dias > 1];
 $qs = function (array $over = []) use ($per, $de, $ate, $f) {
     $a = ['g' => $_GET['g'] ?? 'auto'];
     if ($per) $a['per'] = $per; else { $a['de'] = $de; $a['ate'] = $ate; }
@@ -219,7 +241,7 @@ table.rc{width:100%;border-collapse:collapse;font-size:13px}table.rc th{font-siz
 table.rc td{padding:4px 8px;border-bottom:1px solid #f2f2f2;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}table.rc tr.nova td{border-top:2px solid #e4e4e4}
 .pt{display:inline-block;vertical-align:top;max-width:calc(100% - 22px);overflow:hidden;text-overflow:ellipsis;line-height:1.3}.pt small{display:block;color:var(--text-secondary);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:760px){.filters{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:22px}header.top h1{font-size:16px}
-#anunciantes td:first-child,#anunciantes .pt{white-space:normal}#anunciantes .pt small{display:none}#anunciantes .card:first-child :is(th,td):nth-child(3){display:none}}
+:is(#anunciantes,#categorias) :is(td:first-child,.pt){white-space:normal;overflow-wrap:anywhere}#anunciantes .pt small{display:none}#anunciantes .card:first-child :is(th,td):nth-child(3){display:none}}
 footer{color:var(--text-secondary);font-size:12px;text-align:center;margin-top:24px}
 </style></head>
 <body class="viz-root">
@@ -257,6 +279,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;margin-top:2
 </section>
 
 <div class="grid2" id="anunciantes"></div>
+<div class="grid2" id="categorias"></div>
 
 <div class="grid2">
   <section class="card"><h2>Dia da semana × hora do dia</h2><p class="sub">Páginas vistas; quanto mais escuro, mais acessos.</p><div class="heatwrap" id="heat"></div></section>
