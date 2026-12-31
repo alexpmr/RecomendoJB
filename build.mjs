@@ -208,7 +208,9 @@ function paginaAnuncio(a) {
     ['Instagram', ig && (ig.url ? `<a href="${esc(ig.url)}" target="_blank" rel="noopener">${esc(ig.nome)}</a>` : esc(ig.nome))],
     ['Facebook/Website', a.facebook && link(a.facebook)], ['E-mail', a.email && `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>`], ['Formas de pagamento', esc(a.pagamento)], ['Indicado por', esc(a.indicado_por)],
   ].filter(l => l[1]);
-  const outros = [...new Set([...naCat(c0), ...naCat(pai)])].filter(x => x !== a).slice(0, 3);
+  // "Veja também" começa por quem vem depois deste na categoria, para todos aparecerem e não só os primeiros da lista
+  const irmaos = naCat(c0), i = irmaos.indexOf(a);
+  const outros = [...new Set([...irmaos.slice(i + 1), ...irmaos.slice(0, i), ...naCat(pai)])].filter(x => x !== a).slice(0, 3);
   const oi = enc(`Olá! Vi seu anúncio no RecomendoJB (${SITE}${url}).`), aqui = enc(SITE + url);
   const zap = tels.map((t, i) => t.length === 10 ? `<a class="botao zap" href="tel:+55${t}">Ligar para ${fone(t)}</a>` : `<a class="botao zap" href="https://wa.me/55${t}?text=${oi}" target="_blank" rel="noopener">${i ? `WhatsApp ${fone(t)}` : 'Chamar no WhatsApp'}</a>`);
   const mapa = /^https?:/.test(a.mapa) ? a.mapa : a.endereco ? `https://www.google.com/maps/search/?api=1&query=${enc(ender)}` : '';
@@ -299,8 +301,10 @@ fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}'
 fs.writeFileSync(`${OUT}/stats/anuncios.php`, `<?php return [${ads.map(a => `'${a.slug}' => [${php(a.titulo)}, '${urlAd(a)}', [${(a.comentarios || []).map(c => php(c.data)).join(', ')}]]`).join(',\n')}];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
 
+// no máximo 2 de cada categoria, para uma leva de anúncios parecidos não ocupar toda a página inicial
+const porCat = {}, ultimos = ads.filter(a => (porCat[a.categorias[0]] = (porCat[a.categorias[0]] || 0) + 1) <= 2).slice(0, 12);
 grava('/', layout({ url: '/', descricao: `${ads.length} empresas e profissionais do Jardim Botânico, em Brasília, indicados por moradores: gastronomia, casa, saúde, animais, festas e mais.`, antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
-<section class="bloco"><h2>Últimos anunciantes</h2>${grade(ads.slice(0, 12))}<p class="mais"><a class="botao" href="/ad/">Ver todos os ${ads.length} anúncios</a></p></section>` }));
+<section class="bloco"><h2>Últimos anunciantes</h2>${grade(ultimos)}<p class="mais"><a class="botao" href="/ad/">Ver todos os ${ads.length} anúncios</a></p></section>` }));
 grava('/ad/', layout({ titulo: 'Todos os anúncios', descricao: `Lista completa com ${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico, em Brasília. Busque por nome, serviço ou bairro.`, url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
 for (const c of cats) {
   const l = naCat(c.slug), pai = c.slug.split('/')[0], f = filhas(c.slug);
