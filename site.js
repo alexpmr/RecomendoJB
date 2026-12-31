@@ -16,6 +16,11 @@ if (lista && ['s', 'location', 'cat'].some(k => q.get(k))) {
     $$('.card', lista).forEach(c => c.hidden = !ok.has(c.dataset.slug));
     $('h1', lista).textContent = ok.size === 1 ? '1 anúncio encontrado' : `${ok.size} anúncios encontrados`;
     $('.vazio', lista).hidden = ok.size > 0;
+    // para /stats/: a categoria escolhida ou, na busca por palavra, a que tem mais resultados. As palavras não são enviadas
+    const conta = {};
+    if (palavras.length) for (const a of ads) if (ok.has(a.s)) conta[a.c[0]] = (conta[a.c[0]] || 0) + 1;
+    window.buscaCat = cat || Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+    if (window.buscaCat) dispatchEvent(new Event('buscacat'));
   });
 }
 

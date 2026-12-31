@@ -178,6 +178,25 @@
     document.getElementById('anunciantes').appendChild(sec);
   }
 
+  // ---------- Categorias ----------
+  function categorias() {
+    [['procura', 'Categorias mais procuradas', 'Vezes que abriram a página da categoria ou a procuraram na busca do site.', [['Total', 'n'], ['Página', 'pag'], ['Busca', 'bus'], ['Visitantes', 'v']]],
+     ['visita', 'Categorias mais visitadas', 'Vezes que abriram anúncios da categoria (a principal de cada anúncio).', [['Vistas', 'n'], ['Visitantes', 'v']]]].forEach(function (C) {
+      var R = S.categorias[C[0]], sec = document.createElement('section'); sec.className = 'card';
+      var h = '<h2>' + C[1] + '</h2><p class="sub">' + C[2] + '</p>';
+      if (!R.length) h += '<p class="empty">Sem dados no período.</p>';
+      else {
+        h += '<table class="bk"><thead><tr><th></th>' + C[3].map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>';
+        R.forEach(function (r, i) {
+          h += '<tr' + (i >= 10 ? ' hidden' : '') + '><td title="' + esc(r.title) + '"><span class="bar" style="width:' + (r.n / R[0].n * 100).toFixed(1) + '%"></span><a href="' + esc(r.k) + '" target="_blank" rel="noopener" title="Abrir a categoria"><span class="pt">' + esc(r.title) + (r.pai ? '<small>' + esc(r.pai) + '</small>' : '') + '</span></a></td>' + C[3].map(function (c) { return '<td>' + nf.format(r[c[1]]) + '</td>'; }).join('') + '</tr>';
+        });
+        h += '</tbody></table>' + (R.length > 10 ? '<button class="more" type="button">Mostrar todas (' + R.length + ')</button>' : '');
+      }
+      sec.innerHTML = h; abreTodos(sec);
+      document.getElementById('categorias').appendChild(sec);
+    });
+  }
+
   // ---------- Acessos recentes ----------
   function recentes() {
     var box = document.getElementById('recentes'), R = S.recentes;
@@ -198,6 +217,6 @@
   function euTxt() { var on = localStorage.getItem(NK) === '1'; eu.textContent = on ? '✓ Este navegador não é contado. Clique para voltar a contar.' : 'Não contar os acessos deste navegador'; }
   if (eu) { euTxt(); eu.addEventListener('click', function () { if (localStorage.getItem(NK) === '1') localStorage.removeItem(NK); else localStorage.setItem(NK, '1'); euTxt(); }); }
 
-  serie(); heat(); tabs(); comentados(); recentes(); mapa();
+  serie(); heat(); tabs(); comentados(); categorias(); recentes(); mapa();
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(serie, 150); });
 })();
