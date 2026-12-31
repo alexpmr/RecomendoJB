@@ -160,10 +160,13 @@ function capa(a, alt = '') {
 }
 // "positivo": true marca comentário com elogio: vira selo e soma nas recomendações, sem estrelas nem nota
 const selo = a => { const n = planos(a.comentarios).filter(c => c.positivo).length; return n ? `${n} ${n === 1 ? 'recomendação' : 'recomendações'}` : ''; };
-const card = a => `<article class="card" data-slug="${a.slug}"><a href="${urlAd(a)}">
+const comentarios = a => (a.comentarios || []).length; // sem as respostas, como em /stats/
+const card = a => `<article class="card" data-slug="${a.slug}" data-comentarios="${comentarios(a)}"><a href="${urlAd(a)}">
 ${capa(a)}
 <div class="txt"><p class="cat">${esc(catPor[a.categorias[0]].nome)}</p><h3>${tit(a.titulo)}</h3>${selo(a) ? `<p class="selo">${selo(a)}</p>` : ''}<p>${esc(corta(resumo(a), 110))}</p></div></a></article>`;
 const grade = l => `<div class="grade">${l.map(card).join('\n')}</div>`;
+// o site.js reordena os cartões e soma as avaliações dos visitantes, que não passam pelo build
+const ordem = (escondida = '') => `<label class="ordem"${escondida}>Ordenar por <select autocomplete="off"><option value="comentarios">Mais comentados</option><option value="nota">Melhor pontuação</option><option value="nome">Ordem alfabética</option></select></label>`;
 const trilha = l => `<nav class="trilha" aria-label="Você está em"><a href="/">Início</a>${l.map(([n, h]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join('')}</nav>`;
 const icone = c => c.icone ? fs.readFileSync(`src/icones/${c.icone}.svg`, 'utf8').replace('<svg', '<svg aria-hidden="true"') : '';
 // ordem que deixa as colunas da página inicial com alturas parecidas; categoria nova entra no fim
@@ -306,11 +309,11 @@ for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${
 const porCat = {}, ultimos = ads.filter(a => (porCat[a.categorias[0]] = (porCat[a.categorias[0]] || 0) + 1) <= 2).slice(0, 12);
 grava('/', layout({ url: '/', descricao: `${ads.length} empresas e profissionais do Jardim Botânico, em Brasília, indicados por moradores: gastronomia, casa, saúde, animais, festas e mais.`, antes: `<div class="abre"><div class="larg"><h1>Encontre quem seus vizinhos já recomendam</h1><p>${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico.</p></div></div>`, corpo: `<section class="bloco" id="categorias"><h2>Categorias</h2>${blocoCats()}</section>
 <section class="bloco"><h2>Últimos anunciantes</h2>${grade(ultimos)}<p class="mais"><a class="botao" href="/ad/">Ver todos os ${ads.length} anúncios</a></p></section>` }));
-grava('/ad/', layout({ titulo: 'Todos os anúncios', descricao: `Lista completa com ${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico, em Brasília. Busque por nome, serviço ou bairro.`, url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
+grava('/ad/', layout({ titulo: 'Todos os anúncios', descricao: `Lista completa com ${ads.length} empresas e profissionais indicados por moradores do Jardim Botânico, em Brasília. Busque por nome, serviço ou bairro.`, url: '/ad/', corpo: `${trilha([['Todos os anúncios']])}<section class="bloco" id="lista"><h1 aria-live="polite">Todos os anúncios (${ads.length})</h1>${ordem(' hidden')}${grade(ads)}<p class="vazio" hidden>Nenhum anúncio encontrado. Tente outra palavra ou <a href="/#categorias">escolha uma categoria</a>.</p></section>` }));
 for (const c of cats) {
-  const l = naCat(c.slug), pai = c.slug.split('/')[0], f = filhas(c.slug);
+  const l = naCat(c.slug).sort((a, b) => comentarios(b) - comentarios(a)), pai = c.slug.split('/')[0], f = filhas(c.slug);
   grava(`/cat/${c.slug}/`, layout({ titulo: c.nome, noindex: !l.length, descricao: `${c.nome} no Jardim Botânico, em Brasília: ${l.length} ${l.length === 1 ? 'indicação' : 'indicações'} de moradores.`, url: `/cat/${c.slug}/`, cat: c.slug,
-    corpo: `${trilha([...(pai !== c.slug ? [[catPor[pai].nome, `/cat/${pai}/`]] : []), [c.nome]])}<section class="bloco"><h1>${esc(c.nome)}${l.length ? ` (${l.length})` : ''}</h1>${l.length ? '' : `<p class="vazio">No momento, não há anúncios nesta categoria. Veja outros em <a href="/cat/${pai}/">${esc(catPor[pai].nome)}</a> ou <a href="/ad/">todos os anúncios</a>.</p>`}${f.length ? `<p class="fichas">${f.map(x => `<a href="/cat/${x.slug}/">${esc(x.nome)} <b>${naCat(x.slug).length}</b></a>`).join('')}</p>` : ''}${grade(l)}</section>` }), l.length > 0);
+    corpo: `${trilha([...(pai !== c.slug ? [[catPor[pai].nome, `/cat/${pai}/`]] : []), [c.nome]])}<section class="bloco"><h1>${esc(c.nome)}${l.length ? ` (${l.length})` : ''}</h1>${l.length ? '' : `<p class="vazio">No momento, não há anúncios nesta categoria. Veja outros em <a href="/cat/${pai}/">${esc(catPor[pai].nome)}</a> ou <a href="/ad/">todos os anúncios</a>.</p>`}${f.length ? `<p class="fichas">${f.map(x => `<a href="/cat/${x.slug}/">${esc(x.nome)} <b>${naCat(x.slug).length}</b></a>`).join('')}</p>` : ''}${l.length > 1 ? ordem() : ''}${grade(l)}</section>` }), l.length > 0);
 }
 for (const a of ads) grava(urlAd(a), paginaAnuncio(a));
 for (const p of paginas) grava(`/${p.slug}/`, layout({ titulo: p.titulo, descricao: p.descricao, url: `/${p.slug}/`,

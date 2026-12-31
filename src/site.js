@@ -58,14 +58,37 @@ const posta = async (url, dados) => {
   if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar agora. Tente de novo em alguns minutos.');
   return j;
 };
-const cartoes = $$('.card');
-if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m => cartoes.forEach(c => {
+const cartoes = $$('.card'), ordem = $('.ordem');
+let notas = {}; // nome do arquivo => [média, quantidade]
+// Ordem dos anúncios na categoria. Empate: na pontuação, quem tem mais avaliações e depois mais comentários; no resto, a ordem em que vieram na página
+const ordena = () => {
+  const por = $('select', ordem).value;
+  const dados = new Map(cartoes.map(c => { const [media, n] = notas[c.dataset.slug] || [0, 0]; return [c, { media, n, total: +c.dataset.comentarios + n, nome: $('h3', c).textContent }]; }));
+  $('.grade').append(...[...cartoes].sort((x, y) => {
+    const a = dados.get(x), b = dados.get(y);
+    return por === 'nome' ? a.nome.localeCompare(b.nome, 'pt-BR') : (por === 'nota' && (b.media - a.media || b.n - a.n)) || b.total - a.total;
+  }));
+};
+if (ordem && (!lista || q.get('cat'))) {
+  const s = $('select', ordem);
+  ordem.hidden = false;
+  s.value = q.get('ordem') || 'comentarios';
+  if (!s.value) s.value = 'comentarios';
+  ordena();
+  s.onchange = () => {
+    // no endereço, para a escolha continuar valendo ao voltar de um anúncio
+    const u = new URL(location.href);
+    u.searchParams.set('ordem', s.value); history.replaceState(null, '', u);
+    ordena();
+  };
+}
+if (cartoes.length) fetch('/avaliar/').then(r => r.ok ? r.json() : {}).then(m => { notas = m; if (ordem && !ordem.hidden) ordena(); cartoes.forEach(c => {
   const [media, n] = m[c.dataset.slug] || [];
   if (!n) return;
   const p = cria('p', 'media');
   p.append(estrelas(media), ` ${virgula(media)} (${n})`);
   $('h3', c).after(p);
-})).catch(() => {});
+}); }).catch(() => {});
 
 const avs = $('#avaliacoes');
 if (avs) {
