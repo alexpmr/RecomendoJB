@@ -1,5 +1,5 @@
 <?php
-// Funções usadas pelo formulário (/envio/), pelas avaliações (/avaliar/), pelas respostas (/responder/) e pelo painel (/aprovar/).
+// Funções usadas pelo formulário (/envio/), pelas avaliações (/avaliar/), pela confirmação do cliente (/confirmar/), pelas respostas (/responder/) e pelo painel (/aprovar/).
 // Os envios ficam FORA da pasta pública: a Hostinger apaga dela o que não está no repositório.
 declare(strict_types=1);
 date_default_timezone_set('America/Sao_Paulo');
@@ -28,10 +28,13 @@ const MAX_FOTOS = 12;
 const MAX_VIDEOS = 3;
 const MAX_ENVIOS_POR_DIA = 8;      // por conexão
 const MAX_AVALIACOES_POR_DIA = 10; // por conexão
-const MAX_AVALIACOES_PENDENTES = 500;
+const MAX_AVALIACOES_PENDENTES = 500; // contando as que esperam o cliente confirmar
+const MAX_CONFIRMACOES_POR_DIA = 5; // por endereço de e-mail, para ninguém lotar a caixa de outra pessoa
+const DIAS_PARA_CONFIRMAR = 7;
 const MAX_DISCO_MB = 4000;         // somando todos os envios guardados
 
 class Recusado extends Exception {}
+class SemDestino extends RuntimeException {} // o servidor de e-mail diz que o destinatário não existe
 
 function base(): string {
   $raiz = realpath($_SERVER['DOCUMENT_ROOT']) ?: '';
@@ -95,14 +98,14 @@ function conexao(): string {
     return hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', $l['sal']);
   });
 }
-/** Conta tentativas por conexão, sem guardar o endereço IP. Devolve false se passou do limite. */
-function dentroDoLimite(string $tipo, int $max, int $segundos, bool $soma = true): bool {
-  return travado('limites', function () use ($tipo, $max, $segundos, $soma) {
+/** Conta tentativas por conexão (ou por $quem), sem guardar o endereço. Devolve false se passou do limite. */
+function dentroDoLimite(string $tipo, int $max, int $segundos, bool $soma = true, ?string $quem = null): bool {
+  return travado('limites', function () use ($tipo, $max, $segundos, $soma, $quem) {
     $arq = base() . '/limites.json';
     $l = is_file($arq) ? (json_decode((string) file_get_contents($arq), true) ?: []) : [];
     $l['sal'] ??= bin2hex(random_bytes(16));
     foreach ($l['n'] ?? [] as $k => $v) if ($v[1] < time()) unset($l['n'][$k]);
-    $k = $tipo . ':' . hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', $l['sal']);
+    $k = $tipo . ':' . hash_hmac('sha256', $quem ?? $_SERVER['REMOTE_ADDR'] ?? '', $l['sal']);
     $n = $l['n'][$k][0] ?? 0;
     if ($n >= $max) return false;
     if ($soma) $l['n'][$k] = [$n + 1, $l['n'][$k][1] ?? time() + $segundos];
@@ -152,6 +155,7 @@ function refazPublicas(): void {
 function decidirAvaliacao(string $id, bool $aprova): bool {
   return travado('avaliacoes', function () use ($id, $aprova) {
     $a = lerAvaliacao($id);
+    if ($a['situacao'] === 'confirmar') throw new Recusado('O cliente ainda não confirmou esta avaliação.');
     if ($aprova) { unset($a['contato']); salvarAvaliacao($id, ['situacao' => 'aprovada'] + $a); } // o contato só servia para conferir
     elseif (!unlink(arqAvaliacao($id))) throw new RuntimeException('falha ao apagar avaliação');
     refazPublicas();
@@ -159,18 +163,53 @@ function decidirAvaliacao(string $id, bool $aprova): bool {
   });
 }
 
+// ---------- confirmação do cliente: a avaliação nasce como 'confirmar' e só vira 'pendente' (chega ao Alex) pelo link do e-mail ----------
+/** Manda o link ao cliente. Se o e-mail do site falhar, a avaliação vai direto ao Alex, com aviso, para não se perder: devolve false. */
+function pedirConfirmacao(string $id): bool {
+  $a = lerAvaliacao($id); $c = require __DIR__ . '/config.php';
+  // nada do que o visitante escreveu vai no e-mail: ele pode ter digitado o endereço de outra pessoa
+  $texto = "Olá! Recebemos uma avaliação de {$c['contatos'][$a['ad']]['titulo']} no RecomendoJB, com nota {$a['nota']} de 5, feita com este e-mail.\n\nPara confirmar que foi você, abra este link:\n{$c['site']}/confirmar/?c=$id." . codigo("confirmar:$id")
+    . "\n\nDepois disso, o Alex, do RecomendoJB, confere a avaliação antes de publicar. O link vale " . DIAS_PARA_CONFIRMAR . " dias.\n\nSe não foi você, ignore este e-mail: sem a confirmação, a avaliação é apagada.\n";
+  try {
+    enviarEmail($a['contato'], 'confirme sua avaliação', $texto, caixaAviso() ?? throw new RuntimeException('falta cadastrar a caixa de e-mail que envia'), $c['email']);
+    return true;
+  } catch (SemDestino) {
+    unlink(arqAvaliacao($id));
+    throw new Recusado('Não conseguimos enviar para este e-mail. Confira o endereço.');
+  } catch (Throwable $x) {
+    error_log('RecomendoJB confirmação: ' . $x->getMessage());
+    receberAvaliacao($id, ['sem_confirmacao' => $x->getMessage()]);
+    return false;
+  }
+}
+/** Passa a avaliação para a fila do Alex e avisa. Abrir o link de novo não repete o aviso. */
+function receberAvaliacao(string $id, array $mais): void {
+  $nova = travado('avaliacoes', function () use ($id, $mais) {
+    $a = lerAvaliacao($id);
+    if ($a['situacao'] !== 'confirmar') return null;
+    salvarAvaliacao($id, ['situacao' => 'pendente'] + $mais + $a);
+    return $a;
+  });
+  if ($nova) avisar('nova avaliação', "Chegou uma avaliação de {$nova['nota']} estrela(s) para o anúncio " . enderecoAnuncio($nova['ad']) . (isset($mais['confirmado']) ? "\nO cliente confirmou pelo e-mail." : "\nO cliente não confirmou: o e-mail com o link não saiu."));
+}
+function venceu(array $a): bool { return $a['situacao'] === 'confirmar' && time() - $a['criado'] > DIAS_PARA_CONFIRMAR * 86400; }
+/** Apaga as que o cliente não confirmou a tempo. */
+function faxinaAvaliacoes(): void {
+  travado('avaliacoes', function () { foreach (avaliacoes() as $id => $a) if (venceu($a)) unlink(arqAvaliacao($id)); });
+}
+
 // ---------- resposta do anunciante: fica dentro da própria avaliação e também espera o Alex ----------
-/** Código do link de resposta de uma avaliação: só quem recebeu o link consegue responder. */
-function codigoResposta(string $id): string {
+/** Código secreto de um link: só quem recebeu o link consegue usar. $de é o id da avaliação (responder) ou "confirmar:id". */
+function codigo(string $de): string {
   $segredo = travado('respostas', function () {
     $f = base() . '/respostas.chave';
     if (!is_file($f)) { $m = umask(0077); $ok = file_put_contents("$f.tmp", bin2hex(random_bytes(32))) !== false && rename("$f.tmp", $f); umask($m); if (!$ok) throw new RuntimeException('falha ao criar a chave das respostas'); }
     return trim((string) file_get_contents($f));
   });
   if (strlen($segredo) < 64) throw new RuntimeException('respostas.chave inválida');
-  return substr(hash_hmac('sha256', $id, $segredo), 0, 32);
+  return substr(hash_hmac('sha256', $de, $segredo), 0, 32);
 }
-function linkResposta(string $id): string { return 'https://' . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . "/responder/?r=$id." . codigoResposta($id); }
+function linkResposta(string $id): string { return 'https://' . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . "/responder/?r=$id." . codigo($id); }
 /** Título, e-mail e celular do anunciante, ou null se o anúncio saiu do ar (a lista vem do build). */
 function anunciante(string $slug): ?array { return (require __DIR__ . '/config.php')['contatos'][$slug] ?? null; }
 /** Texto que leva o link ao anunciante, por e-mail ou WhatsApp. */
@@ -227,7 +266,7 @@ function smtp(string $caixa, string $senha, string $para, string $msg): void {
   $diz = function (?string $cmd, int $espera, string $passo) use ($s): void {
     if ($cmd !== null) fwrite($s, "$cmd\r\n");
     do $l = (string) fgets($s, 1024); while (preg_match('/^\d{3}-/', $l));
-    if ((int) $l !== $espera) throw new RuntimeException("o servidor de e-mail recusou ($passo): " . trim($l));
+    if ((int) $l !== $espera) throw new ($passo === 'destinatário' && in_array((int) $l, [550, 551, 553], true) ? SemDestino::class : RuntimeException::class)("o servidor de e-mail recusou ($passo): " . trim($l));
   };
   $diz(null, 220, 'conexão'); $diz('EHLO recomendojb.com.br', 250, 'apresentação'); $diz('AUTH LOGIN', 334, 'login');
   $diz(base64_encode($caixa), 334, 'login'); $diz(base64_encode($senha), 235, 'endereço ou senha da caixa');

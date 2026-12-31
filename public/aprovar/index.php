@@ -164,7 +164,7 @@ try {
     throw new Recusado('Pedido inválido.');
   }
 
-  faxina();
+  faxina(); faxinaAvaliacoes();
   $botao = fn($acao, $id, $txt, $cls = '', $extra = '') => "<form method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"$csrf\"><input type=\"hidden\" name=\"id\" value=\"" . h($id) . "\">$extra<button class=\"botao $cls\" name=\"acao\" value=\"$acao\">$txt</button></form>";
   $certeza = '<label class="marca"><input type="checkbox" name="certeza" value="sim" required> Tenho certeza</label>';
   $cartao = function (string $id, array $e) use ($botao, $certeza): string {
@@ -199,7 +199,8 @@ try {
     $iguais = count(array_filter($avs, fn($x) => $x['ad'] === $a['ad'] && $x['conexao'] === $a['conexao'])) - 1;
     $pendente = $a['situacao'] === 'pendente';
     return '<article class="caixa" id="a-' . h($id) . '"><h3><a href="' . h(enderecoAnuncio($a['ad']) ?? '/ad/') . '" target="_blank">' . h($a['ad']) . '</a></h3><p><strong class="estrelinhas">' . str_repeat('★', $a['nota']) . str_repeat('☆', 5 - $a['nota']) . '</strong> ' . $a['nota'] . ' de 5, por <strong>' . h($a['nome']) . '</strong> em ' . date('d/m/Y \à\s H:i', $a['criado']) . '</p>'
-      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>Contato, só para você conferir: ' . h($a['contato']) . '</p>' : '') . ($pendente ? '' : $contatoAnunciante($id, $a))
+      . ($a['texto'] !== '' ? '<p>' . nl2br(h($a['texto'])) . '</p>' : '') . (($a['contato'] ?? '') !== '' ? '<p>' . (isset($a['confirmado']) ? 'E-mail confirmado pelo cliente' : 'Contato, só para você conferir') . ': ' . h($a['contato']) . '</p>' : '')
+      . ($pendente && isset($a['sem_confirmacao']) ? '<p class="aviso">O cliente não confirmou o e-mail, porque o link não saiu: ' . h($a['sem_confirmacao']) . '.</p>' : '') . ($pendente ? '' : $contatoAnunciante($id, $a))
       . ($pendente && $iguais > 0 ? '<p class="aviso">Atenção: há outra avaliação deste anúncio vinda da mesma conexão de internet.</p>' : '')
       . ($pendente ? '<div class="acoes">' . $botao('publicar-avaliacao', $id, 'Publicar', 'zap') . $botao('apagar-avaliacao', $id, 'Recusar e apagar', 'claro', $certeza) . '</div>' : '') . '</article>';
   };
@@ -217,6 +218,7 @@ try {
   ];
   $o .= '<nav class="fichas" aria-label="Seções">' . implode('', array_map(fn($a, $p) => "<a href=\"#$a\">$p[0] <b>" . count($p[1]) . '</b></a>', array_keys($partes), $partes)) . '</nav>';
   foreach ($partes as $a => $p) $o .= $secao($a, ...$p);
+  if ($n = count($so($avs, 'confirmar'))) $o = str_replace('<h2 id="respostas"', '<p>' . ($n === 1 ? 'Mais 1 avaliação espera' : "Mais $n avaliações esperam") . ' o cliente confirmar pelo e-mail.</p><h2 id="respostas"', $o);
   $temCaixa = is_file(base() . '/email.txt');
   $o .= '<h2 id="avisos" class="grupo">Avisos por e-mail</h2><section class="caixa">';
   if (isset($_SESSION['aviso'])) $o .= '<p class="aviso" role="status">' . ($_SESSION['aviso'] === '' ? 'O teste foi enviado. Confira a caixa de entrada e o spam.' : 'O teste não saiu: ' . h($_SESSION['aviso']) . '.') . '</p>';
