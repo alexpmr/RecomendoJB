@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'rjb-')), raiz = T + '/public_html', priv = T + '/recomendojb-envios';
 fs.mkdirSync(raiz);
-for (const d of ['envio', 'aprovar', 'avaliar', 'responder']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
+for (const d of ['envio', 'aprovar', 'avaliar', 'confirmar', 'responder']) fs.cpSync('dist/' + d, `${raiz}/${d}`, { recursive: true });
 const H = 'http://127.0.0.1:8377';
 const php = spawn('php', ['-d', 'upload_max_filesize=85M', '-d', 'post_max_size=90M', '-d', 'sendmail_path=/bin/true', '-S', '127.0.0.1:8377', '-t', raiz], { stdio: 'ignore', env: { ...process.env, RJB_SMTP: 'tcp://127.0.0.1:8378' } });
 const fd = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) Array.isArray(v) ? f.append(k, new Blob([v[0]]), v[1]) : f.append(k, v); return f; };
@@ -47,7 +47,7 @@ try {
   assert.equal((await envia({ acao: 'concluir', id, chave }))[0], 200);
   assert.equal((await arq('midia', png, 'tarde.png'))[0], 404, 'fechado depois de concluir');
   assert.deepEqual(fs.readdirSync(`${priv}/envios/${id}`).filter(f => !/^(dados\.json|(logo|foto)-\d+\.png)$/.test(f)), []);
-  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'avaliar', 'envio', 'responder'], 'nada gravado na área pública');
+  assert.deepEqual(fs.readdirSync(raiz).sort(), ['aprovar', 'avaliar', 'confirmar', 'envio', 'responder'], 'nada gravado na área pública');
 
   // painel
   assert.match((await painel())[1].toString(), /Falta criar a senha/);
@@ -93,22 +93,26 @@ try {
 
   // avaliações
   const [slug, outro] = JSON.parse(fs.readFileSync('dist/busca.json', 'utf8')).map(a => a.s);
-  const nota = { ad: slug, nota: '5', nome: 'Bia <b>', texto: '<img src=x onerror=alert(1)>\nÓtimo', contato: '61 90000-0000', site: '' };
+  const nota = { ad: slug, nota: '5', nome: 'Bia <b>', texto: '<img src=x onerror=alert(1)>\nÓtimo', email: 'bia@exemplo.com', site: '' };
   const avalia = async (o, origin = H) => { const r = await fetch(H + '/avaliar/', { method: 'POST', body: fd({ ...nota, ...o }), headers: { origin } }); return [r.status, await r.json()]; };
   const vePublicas = async (q = '') => (await fetch(H + '/avaliar/' + q)).json();
   assert.deepEqual(await vePublicas(), {});
   assert.equal((await avalia({}, 'https://outro.com'))[0], 403);
-  for (const o of [{ nota: '6' }, { nota: '0' }, { nota: '5.5' }, { nome: ' ' }, { site: 'robô' }, { texto: 'x'.repeat(1501) }]) assert.equal((await avalia(o))[0], 422, JSON.stringify(o).slice(0, 40));
+  for (const o of [{ nota: '6' }, { nota: '0' }, { nota: '5.5' }, { nome: ' ' }, { email: '' }, { email: 'bia' }, { email: 'a@b.com\nRCPT TO:<x@y.com>' }, { site: 'robô' }, { texto: 'x'.repeat(1501) }]) assert.equal((await avalia(o))[0], 422, JSON.stringify(o).slice(0, 40));
   for (const ad of ['nao-existe', '../aprovar', '']) assert.equal((await avalia({ ad }))[0], 404);
-  assert.equal((await avalia())[0], 200);
+  // aqui o e-mail do site ainda não funciona: a avaliação não se perde, vai direto ao Alex com aviso
+  assert.deepEqual(await avalia(), [200, { ok: true, confirmar: false }]);
   assert.equal((await avalia({ nota: '4', texto: '' }))[0], 200);
+  const n = () => JSON.parse(fs.readFileSync(priv + '/limites.json')), zeraLimites = () => fs.writeFileSync(priv + '/limites.json', JSON.stringify({ sal: n().sal }));
+  assert.equal((await avalia({ nota: '9' }))[0], 422);
+  { const l = n(), k = Object.keys(l.n).find(k => k.startsWith(`avaliar-${slug}:`)); assert.equal(l.n[k][0], 2); l.n[k][0] = 3; fs.writeFileSync(priv + '/limites.json', JSON.stringify(l)); }
   assert.equal((await avalia())[0], 429, 'a mesma conexão não repete sem fim');
   assert.equal((await avalia({ ad: outro, nota: '1' }))[0], 200);
   assert.deepEqual([await vePublicas(), await vePublicas('?ad=' + slug)], [{}, []], 'nada aparece sem aprovação');
   const decide = (acao, id, mais) => painel('/aprovar/', { acao, id, csrf, ...mais });
   const guardadas = () => fs.readdirSync(priv + '/avaliacoes').filter(f => f !== 'publicas.json').map(f => ({ id: f.slice(0, -5), ...JSON.parse(fs.readFileSync(`${priv}/avaliacoes/${f}`)) }));
   html = (await painel())[1].toString();
-  assert.match(html, /mesma conexão/); assert.doesNotMatch(html, /<img src=x|Bia <b>/);
+  assert.match(html, /mesma conexão/); assert.match(html, /O cliente não confirmou o e-mail/); assert.doesNotMatch(html, /<img src=x|Bia <b>/);
   for (const a of guardadas().filter(a => a.ad === slug)) assert.equal((await decide('publicar-avaliacao', a.id))[0], 303);
   assert.equal((await painel('/aprovar/', { acao: 'publicar-avaliacao', id: guardadas()[0].id, csrf: 'x' }))[0], 403);
   assert.equal((await decide('publicar-avaliacao', '../../senha'))[0], 404);
@@ -133,7 +137,7 @@ try {
     for (buf += b; buf.includes('\r\n');) { const l = buf.slice(0, buf.indexOf('\r\n')); buf = buf.slice(l.length + 2); caixa.push(l);
       if (dados) { if (l === '.') { dados = false; c.write('250 ok\r\n'); } continue; }
       if (l === 'DATA') { dados = true; c.write('354 manda\r\n'); }
-      else c.write(/^EHLO/.test(l) ? '250-x\r\n250 AUTH LOGIN\r\n' : l === 'AUTH LOGIN' || l === Buffer.from('site@exemplo.com').toString('base64') ? '334 x\r\n' : l === Buffer.from('segredo 1').toString('base64') ? (recusa ? '535 não\r\n' : '235 ok\r\n') : '250 ok\r\n'); } }); });
+      else c.write(/^EHLO/.test(l) ? '250-x\r\n250 AUTH LOGIN\r\n' : l === 'AUTH LOGIN' || l === Buffer.from('site@exemplo.com').toString('base64') ? '334 x\r\n' : l === Buffer.from('segredo 1').toString('base64') ? (recusa ? '535 não\r\n' : '235 ok\r\n') : /^RCPT TO:<nao-existe/.test(l) ? '550 não existe\r\n' : '250 ok\r\n'); } }); });
   await new Promise(r => smtp.listen(8378, '127.0.0.1', r));
   const guarda = () => decide('guardar-caixa', '', { caixa: 'site@exemplo.com', 'senha-caixa': 'segredo 1' });
   recusa = true; await guarda();
@@ -150,17 +154,49 @@ try {
   assert.match(html, /O teste não saiu: .*senha da caixa/); assert.doesNotMatch(html, /segredo/);
   assert.equal((await avalia({ ad: outro, nota: '2' }))[0], 200, 'aviso com erro não impede a avaliação');
 
-  // resposta do anunciante: link por e-mail na aprovação, ou por WhatsApp quando não há e-mail
-  recusa = false;
+  recusa = false; zeraLimites();
   const comEmail = fs.readdirSync('content/anuncios').map(f => [f.slice(0, -5), JSON.parse(fs.readFileSync('content/anuncios/' + f, 'utf8').split(/^---$/m)[1])]).find(([, a]) => a.email && !a.inativo);
   const doAd = ad => guardadas().filter(a => a.ad === ad), ultima = () => Buffer.from(caixa.slice(caixa.lastIndexOf('') + 1, caixa.lastIndexOf('.')).join(''), 'base64').toString();
-  assert.equal((await avalia({ ad: comEmail[0], nota: '3', texto: 'Bom & rápido' }))[0], 200);
+
+  // confirmação do cliente: só chega ao Alex depois do botão no link do e-mail
+  const pega = async (u, o) => { const r = await fetch(H + u, { redirect: 'manual', ...o }); return [r.status, await r.text()]; };
+  const linkDe = () => { const l = ultima().match(/https:\/\/www\.recomendojb\.com\.br(\/confirmar\/\?c=\S+)/); return l[1]; };
+  const confirma = (u, origin = H) => pega(u, { method: 'POST', body: new URLSearchParams({ ok: '1' }), headers: { origin } });
+  const antes = guardadas().length;
+  assert.equal((await avalia({ ad: comEmail[0], email: 'nao-existe@exemplo.com' }))[0], 422, 'endereço recusado pelo servidor');
+  assert.equal(guardadas().length, antes, 'e nada fica guardado');
+  assert.deepEqual(await avalia({ ad: comEmail[0], nota: '3', texto: 'Bom & rápido' }), [200, { ok: true, confirmar: true }]);
+  assert.ok(caixa.includes('RCPT TO:<bia@exemplo.com>')); assert.doesNotMatch(ultima(), /Bom & rápido|Bia/, 'o texto do visitante não vai no e-mail');
+  const linkC = linkDe(), idC = linkC.match(/c=([^.]+)/)[1], situacao = () => guardadas().find(a => a.id === idC).situacao;
+  html = (await painel())[1].toString();
+  assert.doesNotMatch(html, /Bom &amp; rápido/); assert.match(html, /Mais 1 avaliação espera o cliente/);
+  assert.equal((await decide('publicar-avaliacao', idC))[0], 422, 'o painel não publica sem confirmação');
+  assert.match((await pega(linkC))[1], /Bom &amp; rápido[\s\S]*Confirmar minha avaliação/);
+  assert.equal(situacao(), 'confirmar', 'abrir o link não confirma');
+  assert.equal((await confirma(linkC, 'https://outro.com'))[0], 403);
+  const erradoC = linkC.slice(0, -1) + (linkC.endsWith('0') ? '1' : '0');
+  for (const u of [erradoC, '/confirmar/', '/confirmar/?c[]=x']) assert.equal((await confirma(u))[0], 404, u);
+  assert.equal((await pega('/responder/?r=' + linkC.split('c=')[1]))[0], 404, 'o código do cliente não abre a resposta do anunciante');
+  assert.equal(situacao(), 'confirmar');
+  const arqC = `${priv}/avaliacoes/${idC}.json`, novo = JSON.parse(fs.readFileSync(arqC));
+  fs.writeFileSync(arqC, JSON.stringify({ ...novo, criado: novo.criado - 8 * 86400 }));
+  assert.equal((await confirma(linkC))[0], 404, 'link vencido');
+  await painel(); assert.ok(!fs.existsSync(arqC), 'vencida é apagada'); fs.writeFileSync(arqC, JSON.stringify(novo));
+  const avisos = () => caixa.filter(l => l === `RCPT TO:<${JSON.parse(fs.readFileSync('content/site.json')).email}>`).length, na = avisos();
+  assert.equal((await confirma(linkC))[0], 303); assert.equal(situacao(), 'pendente');
+  await confirma(linkC); assert.equal(avisos(), na + 1, 'o Alex é avisado uma vez');
+  assert.match((await pega(linkC))[1], /Avaliação confirmada/);
+  assert.match((await painel())[1].toString(), /E-mail confirmado pelo cliente: bia@exemplo\.com/);
+  for (let i = 0; i < 6; i++) { const l = n(); for (const k in l.n) if (!k.startsWith('confirmar:')) delete l.n[k]; fs.writeFileSync(priv + '/limites.json', JSON.stringify(l)); assert.equal((await avalia({ ad: slug, email: i % 2 ? 'Alvo@exemplo.com' : 'alvo@exemplo.com' }))[0], i < 5 ? 200 : 429, 'no máximo 5 links por dia para o mesmo e-mail'); }
+  zeraLimites(); for (const a of guardadas()) if (a.situacao === 'confirmar') fs.rmSync(`${priv}/avaliacoes/${a.id}.json`);
+
+  // resposta do anunciante: link por e-mail na aprovação, ou por WhatsApp quando não há e-mail
   const av = doAd(comEmail[0])[0], enviados = () => caixa.filter(l => l === `RCPT TO:<${comEmail[1].email}>`).length;
   assert.equal(enviados(), 0, 'nada vai ao anunciante antes da aprovação');
   assert.equal((await decide('publicar-avaliacao', av.id))[2].get('location'), '/aprovar/#avaliacoes');
   assert.equal(enviados(), 1);
   const elo = ultima().match(/https:\/\/\S+\/responder\/\?r=\S+/)[0], alvo = elo.slice(elo.indexOf('/responder/'));
-  assert.match(ultima(), /Bom & rápido/); assert.doesNotMatch(ultima(), /90000-0000/, 'o contato do cliente não vai');
+  assert.match(ultima(), /Bom & rápido/); assert.doesNotMatch(ultima(), /bia@exemplo/, 'o contato do cliente não vai');
   await decide('publicar-avaliacao', av.id); assert.equal(enviados(), 1, 'aprovar de novo não repete o e-mail');
   const ve = async (u = alvo) => { const r = await fetch(H + u); return [r.status, await r.text()]; };
   const responde = async (texto, u = alvo, origin = H) => { const r = await fetch(H + u, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ texto }), headers: { origin } }); return [r.status, await r.text()]; };

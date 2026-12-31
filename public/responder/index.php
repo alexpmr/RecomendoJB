@@ -8,7 +8,7 @@ const MAX_RESPOSTA = 1000;
 $fim = fn(string $t, string $x, int $http = 200) => pagina("<section class=\"caixa estreita\"><h1>$t</h1><p>" . h($x) . '</p><p><a href="/">Ir para o RecomendoJB</a></p></section>', $http, 'Responder avaliação');
 try {
   $r = $_GET['r'] ?? '';
-  if (!is_string($r) || !preg_match('/^(\d{8}-[0-9a-f]{16})\.([0-9a-f]{32})$/D', $r, $m) || !hash_equals(codigoResposta($m[1]), $m[2])) throw new Recusado('Confira se o link foi copiado inteiro.', 404);
+  if (!is_string($r) || !preg_match('/^(\d{8}-[0-9a-f]{16})\.([0-9a-f]{32})$/D', $r, $m) || !hash_equals(codigo($m[1]), $m[2])) throw new Recusado('Confira se o link foi copiado inteiro.', 404);
   $id = $m[1]; $a = lerAvaliacao($id); $c = anunciante($a['ad']); $url = enderecoAnuncio($a['ad']);
   if ($a['situacao'] !== 'aprovada' || !$c || !$url) throw new Recusado('Esta avaliação não está mais no site.', 404);
   $aviso = ''; $texto = $a['resposta']['texto'] ?? '';

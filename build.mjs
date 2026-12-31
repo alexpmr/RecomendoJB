@@ -250,9 +250,9 @@ const avaliar = a => `<div class="chama" id="avaliar"><p><strong>Seja o primeiro
 <p class="palavra" aria-hidden="true"></p>
 <label>Seu nome <input name="nome" required maxlength="60" autocomplete="name"></label>
 <label>Comentário <small>(opcional)</small><textarea name="texto" rows="4" maxlength="1500" placeholder="Conte como foi a sua experiência"></textarea></label>
-<label>WhatsApp ou e-mail <small>(opcional, só o Alex vê, para confirmar)</small><input name="contato" maxlength="100"></label>
+<label>Seu e-mail <small>(só o Alex vê)</small><input name="email" type="email" required maxlength="100" autocomplete="email"></label>
 <div class="armadilha" aria-hidden="true"><label>Não preencha <input name="site" tabindex="-1" autocomplete="off"></label></div>
-<small>Seu nome, a nota e o comentário aparecem no site depois que o Alex aprovar.</small>
+<small>Você vai receber um e-mail com um link para confirmar a avaliação. Depois de confirmada, seu nome, a nota e o comentário aparecem no site quando o Alex aprovar.</small>
 <p class="estado" role="status"></p>
 <div class="acoes"><button type="button" class="botao claro" data-fechar>Cancelar</button><button class="botao">Enviar</button></div></form></dialog>`;
 
@@ -294,7 +294,7 @@ fs.cpSync('public', OUT, { recursive: true });
 if (EMAIL && !/^[\w.+-]+@[\w.-]+$/.test(EMAIL)) throw new Error('E-mail inválido em content/site.json');
 // contatos: para mandar ao anunciante o link de resposta às avaliações
 const php = s => `'${String(s).replace(/[\\']/g, '\\$&')}'`;
-fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}],\n'contatos' => [${ads.map(a => `'${a.slug}' => ['titulo' => ${php(a.titulo)}, 'email' => ${php((a.email || '').trim())}, 'fone' => '${telefones(a.whatsapp).find(t => t.length === 11) || ''}']`).join(',\n')}]];\n`);
+fs.writeFileSync(`${OUT}/envio/config.php`, `<?php return ['email' => '${EMAIL}', 'site' => ${php(SITE)}, 'anuncios' => [${ads.map(a => `'${a.slug}' => '${urlAd(a)}'`).join(', ')}],\n'contatos' => [${ads.map(a => `'${a.slug}' => ['titulo' => ${php(a.titulo)}, 'email' => ${php((a.email || '').trim())}, 'fone' => '${telefones(a.whatsapp).find(t => t.length === 11) || ''}']`).join(',\n')}]];\n`);
 // títulos e datas dos comentários (sem as respostas) para o painel /stats/
 fs.writeFileSync(`${OUT}/stats/anuncios.php`, `<?php return [${ads.map(a => `'${a.slug}' => [${php(a.titulo)}, '${urlAd(a)}', [${(a.comentarios || []).map(c => php(c.data)).join(', ')}]]`).join(',\n')}];\n`);
 for (const f of ['style.css', 'site.js']) fs.copyFileSync('src/' + f, `${OUT}/${f}`);
