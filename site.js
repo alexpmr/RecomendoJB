@@ -108,10 +108,12 @@ if (avs) {
     if (!f.reportValidity()) return;
     b.disabled = true;
     try {
-      await posta('/avaliar/', { ...Object.fromEntries(new FormData(f)), ad: avs.dataset.ad });
+      const r = await posta('/avaliar/', { ...Object.fromEntries(new FormData(f)), ad: avs.dataset.ad });
       const ok = cria('div', 'aviso'); ok.tabIndex = -1; ok.setAttribute('role', 'status');
       janela.close();
-      ok.append(cria('h3', '', 'Avaliação recebida'), cria('p', '', 'Obrigado! Ela aparece aqui depois que o Alex aprovar.'));
+      ok.append(...r.confirmar
+        ? [cria('h3', '', 'Falta confirmar no seu e-mail'), cria('p', '', `Enviamos um link para ${f.elements.email.value.trim()}. Abra o e-mail e confirme em até 7 dias para a avaliação chegar ao Alex. Se não encontrar, olhe a caixa de spam.`)]
+        : [cria('h3', '', 'Avaliação recebida'), cria('p', '', 'Obrigado! Ela aparece aqui depois que o Alex aprovar.')]);
       chama.replaceWith(ok); ok.focus();
     } catch (x) {
       estado.textContent = x instanceof TypeError ? 'Sem conexão. Confira a internet e tente de novo.' : x.message;
