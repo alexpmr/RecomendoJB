@@ -252,6 +252,11 @@
   "busca": "salgadinhos"
  },
  {
+  "slug": "gastronomia/sorveteria",
+  "nome": "Sorveteria",
+  "busca": "sorvete picolé gelato açaí"
+ },
+ {
   "slug": "grafica-e-identidade-visual",
   "nome": "Gráfica e identidade visual",
   "icone": "palette"
