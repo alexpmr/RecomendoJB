@@ -27,6 +27,7 @@ Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
 <IfModule mod_rewrite.c>
+RewriteRule ^(?!sorveteria/|cat/)[a-z0-9-]+/sorveteria-gran-gelato/?$ /sorveteria/sorveteria-gran-gelato/ [R=301,L]
 RewriteRule ^(?!diarista/|cat/)[a-z0-9-]+/ana-diarista/?$ /diarista/ana-diarista/ [R=301,L]
 RewriteRule ^(?!diarista/|cat/)[a-z0-9-]+/andreia-diarista/?$ /diarista/andreia-diarista/ [R=301,L]
 RewriteRule ^(?!diarista/|cat/)[a-z0-9-]+/angelica-diarista/?$ /diarista/angelica-diarista/ [R=301,L]
@@ -290,6 +291,7 @@ RewriteRule ^pizzaria/?$ /cat/gastronomia/pizzaria/ [R=301,L]
 RewriteRule ^paes-artesanais/?$ /cat/gastronomia/paes-artesanais/ [R=301,L]
 RewriteRule ^comida-tradicional-e-vegana/?$ /cat/gastronomia/comida-tradicional-e-vegana/ [R=301,L]
 RewriteRule ^salgados/?$ /cat/gastronomia/salgados/ [R=301,L]
+RewriteRule ^sorveteria/?$ /cat/gastronomia/sorveteria/ [R=301,L]
 RewriteRule ^grafica-e-identidade-visual/?$ /cat/grafica-e-identidade-visual/ [R=301,L]
 RewriteRule ^lazer-e-festa/?$ /cat/lazer-e-festa/ [R=301,L]
 RewriteRule ^presentes/?$ /cat/presentes/ [R=301,L]

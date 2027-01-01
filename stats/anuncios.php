@@ -1,4 +1,5 @@
-<?php return ['ana-diarista' => ['Ana Diarista', '/diarista/ana-diarista/', []],
+<?php return ['sorveteria-gran-gelato' => ['Sorveteria Gran Gelato – Atacadão do Sorvete', '/sorveteria/sorveteria-gran-gelato/', []],
+'ana-diarista' => ['Ana Diarista', '/diarista/ana-diarista/', []],
 'andreia-diarista' => ['Andreia Diarista', '/diarista/andreia-diarista/', []],
 'angelica-diarista' => ['Angélica Diarista', '/diarista/angelica-diarista/', []],
 'antonia-passadeira' => ['Antonia Passadeira', '/diarista/antonia-passadeira/', []],

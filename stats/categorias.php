@@ -55,6 +55,7 @@
 'gastronomia/paes-artesanais' => ['Pães Artesanais', 'Gastronomia'],
 'gastronomia/comida-tradicional-e-vegana' => ['Restaurante por quilo', 'Gastronomia'],
 'gastronomia/salgados' => ['Salgados', 'Gastronomia'],
+'gastronomia/sorveteria' => ['Sorveteria', 'Gastronomia'],
 'grafica-e-identidade-visual' => ['Gráfica e identidade visual', ''],
 'lazer-e-festa' => ['Lazer, música e festa', ''],
 'presentes' => ['Presentes e Brindes', ''],
